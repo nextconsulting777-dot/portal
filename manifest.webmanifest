@@ -1,0 +1,17 @@
+{
+  "name": "Next One License Server",
+  "short_name": "Next One",
+  "description": "Konsol admin lisensi Next One: lisensi, paket, penawaran & invoice, storage Drive.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FCF8FF",
+  "theme_color": "#3730A3",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
