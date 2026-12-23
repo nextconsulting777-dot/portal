@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><meta name="theme-color" content="#3730A3">
+<title>Pembayaran Invoice</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&family=Instrument+Sans:wght@400;500;600&family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.pay{max-width:560px;margin:0 auto;padding:20px 16px 40px}.pay>*+*{margin-top:16px}
+.pay-head{display:flex;align-items:center;gap:12px}.pay-head b{font:700 17px/24px 'Wix Madefor Display',sans-serif}
+.pay .sec{padding:20px}.pay .amount{font:700 34px/42px 'Wix Madefor Display',sans-serif;letter-spacing:-.5px;margin:6px 0 2px}
+.pay dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0;font-size:13.5px}.pay dt{color:var(--ov)}.pay dd{margin:0;text-align:right;font-weight:600;word-break:break-word}
+.pay .okb{display:flex;gap:10px;align-items:center;background:var(--okc);color:var(--okk);border-radius:12px;padding:14px 16px;font-weight:600}
+.pay h2{font-size:16px;margin:0 0 10px}.pay .foot2{text-align:center;color:var(--ov);font-size:12px}
+.pay-load{padding:60px 16px;text-align:center;color:var(--ov)}
+</style></head><body>
+<main class="pay" id="app"><div class="pay-load">Memuat invoice…</div></main>
+<script src="vendor/qrcode.js"></script>
+<script src="qris.js"></script>
+<script src="config.js"></script>
+<script src="bayar.js"></script>
+</body></html>

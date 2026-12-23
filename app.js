@@ -69,6 +69,12 @@ function applyBrand() {
   $$('.js-logo').forEach(function (e) { e.innerHTML = B.logo ? '<img alt="" src="' + esc(B.logo) + '">' : SHIELD; });
   $$('.js-foot').forEach(function (e) { e.textContent = '© ' + (B.tahun || new Date().getFullYear()) + ' ' + n + (B.email ? ' · ' + B.email : ''); });
   $$('.js-ver').forEach(function (e) { e.textContent = 'v' + (B.ver || ''); });
+  $$('.js-mark').forEach(function (e) {   // logo utama Next.ONE; bila PT mengunggah logo sendiri, logo itu yang tampil
+    var big = e.dataset.size === 'xl';
+    e.className = 'js-mark ' + (B.logo ? 'logo' + (big ? ' xl' : '') : 'wordmark' + (big ? ' big' : ''));
+    e.innerHTML = B.logo ? '<img alt="' + esc(n) + '" src="' + esc(B.logo) + '">' : '<img alt="Next.ONE" src="icons/logo-horizontal.png">';
+  });
+  var bsm = $('.hdr .bsm'); if (bsm) bsm.style.display = B.logo ? '' : 'none';
   var nb = $('#nobrand'); if (nb) nb.hidden = !!B.nama;
 }
 
@@ -76,7 +82,7 @@ function applyBrand() {
 function showLogin() { srvUi(); $('#app').hidden = true; $('#login').hidden = false; $('#pw').value = ''; setTimeout(function () { $('#pw').focus(); }, 50); }
 function showApp() { $('#login').hidden = true; $('#app').hidden = false; }
 function endSession() { TOKEN = ''; lsSet('lic_t', ''); showLogin(); }
-function srvOk(u) { return /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(u); }
+function srvOk(u) { return /^https:\/\/script\.google\.com\/(macros|a\/macros\/[^\/]+|a\/[^\/]+\/macros)\/s\/[A-Za-z0-9_\-]+\/exec$/.test(u); }
 function fetchBrand() {
   var u = apiUrl(); if (!u) return;
   fetch(u + '?action=brand').then(function (r) { return r.json(); }).then(function (r) {
@@ -93,42 +99,46 @@ function doLogin() {
       .catch(function (e) { $('#lg-errt').textContent = e.message; err.hidden = false; });
   });
 }
+function webBase() { return /^https:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^\/]*$/, '') : ''; }
 function load() {
-  return api('list').then(function (d) {
+  return api('list', { web: webBase() }).then(function (d) {
     ST = d; var p = d.profil || {};
     B = { nama: p.pt_nama || '', singkatan: p.pt_singkatan || '', email: p.pt_email_support || '', logo: p.pt_logo || '', ver: d.ver, tahun: d.tahun };
     lsSet('lic_brand', JSON.stringify({ nama: B.nama, singkatan: B.singkatan, email: B.email, logo: B.logo, ver: B.ver, tahun: B.tahun }));
-    applyBrand(); showApp(); draw();
+    applyBrand(); showApp(); draw(); route();
   });
 }
 
 /* ---------- navigasi ---------- */
-var SUBV = { storage: 1, log: 1, aktivitas: 1, profil: 1 };
+var SUBV = { storage: 1, log: 1, aktivitas: 1, profil: 1, email: 1, bayar: 1 };
 function show(v) {
   VIEW = v;
+  if (v !== 'detail' && location.hash.indexOf('#klien-') === 0) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
   $$('.panel').forEach(function (p) { p.hidden = p.id !== 'p-' + v; });
-  $$('.tab').forEach(function (t) { var on = t.dataset.v === v; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
-  $$('.bnav button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v || (b.dataset.v === 'more' && SUBV[v])); });
-  if (v === 'log') loadLog(); if (v === 'aktivitas') loadAkt(); if (v === 'profil') renderProfil(); if (v === 'more') renderMore(); if (v === 'storage') renderStorage(); if (v === 'billing') renderBilling(); if (v === 'paket') renderPaket();
+  $$('.tab').forEach(function (t) { var on = t.dataset.v === v || (v === 'detail' && t.dataset.v === 'lisensi'); t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+  $$('.bnav button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v || (v === 'detail' && b.dataset.v === 'lisensi') || (b.dataset.v === 'more' && SUBV[v])); });
+  if (v === 'detail') renderDetail(); if (v === 'log') loadLog(); if (v === 'aktivitas') loadAkt(); if (v === 'profil') renderProfil(); if (v === 'email') renderEmail(); if (v === 'bayar') renderBayar(); if (v === 'more') renderMore(); if (v === 'storage') renderStorage(); if (v === 'billing') renderBilling(); if (v === 'paket') renderPaket();
   window.scrollTo(0, 0);
 }
 function draw() {
+  var y = window.scrollY || 0;
   renderStats(); renderLic(); renderBadges();
   if (VIEW === 'billing') renderBilling(); if (VIEW === 'paket') renderPaket(); if (VIEW === 'storage') renderStorage(); if (VIEW === 'profil') renderProfil(); if (VIEW === 'more') renderMore();
-  show(VIEW);
+  show(VIEW); window.scrollTo(0, y);
 }
 function renderBadges() {
-  $('#n-lic').textContent = ST.items.length;
   var rem = ST.dokumen.filter(function (d) { return dv(d).k === 'reminder'; }).length, nb = $('#n-bill'); nb.textContent = rem; nb.hidden = !rem;
   var nc = notifItems().length, d = $('#b-nc'); d.textContent = nc; d.hidden = !nc;
 }
 function notifItems() { return ST.items.filter(function (x) { return x.kondisi === 'Segera Berakhir' || x.kondisi === 'Kedaluwarsa' || (x.kondisi === 'Trial' && x.sisa !== null && x.sisa <= 3); }); }
 
 /* ---------- lisensi ---------- */
+function validK(x) { return x.kondisi === 'Aktif' || x.kondisi === 'Segera Berakhir' || x.kondisi === 'Trial'; }
+function mrrOf(x) { if (x.kondisi !== 'Aktif' && x.kondisi !== 'Segera Berakhir') return 0; if (x.tipe === 'Langganan') return x.harga_deal || x.harga_awal || 0; if (x.tipe === 'Beli License') return (x.harga_lanjut || 0) / 12; return 0; }
 function renderStats() {
-  var I = ST.items, c = function (k) { return I.filter(function (x) { return x.kondisi === k; }).length; };
-  $('#s-tot').textContent = I.length; $('#s-akt').textContent = c('Aktif') + c('Trial'); $('#s-seg').textContent = c('Segera Berakhir'); $('#s-exp').textContent = c('Kedaluwarsa');
-  var mrr = 0; I.forEach(function (x) { if (x.kondisi !== 'Aktif' && x.kondisi !== 'Segera Berakhir') return; if (x.tipe === 'Langganan') mrr += x.harga_deal || x.harga_awal || 0; else if (x.tipe === 'Beli License') mrr += (x.harga_lanjut || 0) / 12; });
+  var I = ST.items, c = function (k) { return I.filter(function (x) { return x.kondisi === k; }).length; }, mrr = 0;
+  I.forEach(function (x) { mrr += mrrOf(x); });
+  $('#s-tot').textContent = I.length; $('#s-akt').textContent = I.filter(validK).length; $('#s-seg').textContent = c('Segera Berakhir'); $('#s-exp').textContent = c('Kedaluwarsa');
   $('#s-mrr').textContent = window.matchMedia && matchMedia('(max-width:768px)').matches ? rps(mrr) : rp(mrr);
 }
 function kondChip(x) {
@@ -145,9 +155,10 @@ function hargaCell(x) {
   var sub = x.tipe === 'Beli License' ? (x.harga_lanjut > 0 ? 'Maint. ' + rp(x.harga_lanjut) + '/thn' : 'Beli License') : (x.kondisi === 'Aktif' ? 'Perpanjang ' : 'Lanjut ') + rp(x.harga_lanjut || deal) + '/bln';
   return '<b>' + rp(deal) + '</b>' + (x.harga_awal > deal ? ' <s>' + rp(x.harga_awal) + '</s>' : '') + '<div class="sub">' + sub + '</div>';
 }
-function acts(x) {
+function acts(x) { return acts0(x) + '<button class="ib sm danger" data-a="del" data-k="' + esc(x.kode) + '" title="Hapus lisensi" aria-label="Hapus lisensi"><span class="mi">delete</span></button>'; }
+function acts0(x) {
   var k = esc(x.kode), b = function (a, ic, t) { return '<button class="ib sm" data-a="' + a + '" data-k="' + k + '" title="' + t + '" aria-label="' + t + '"><span class="mi">' + ic + '</span></button>'; };
-  var h = b('dt', 'visibility', 'Detail klien');
+  var h = '';
   if (x.kondisi === 'Dicabut') return h + b('react', 'check_circle', 'Aktifkan kembali');
   if (x.tipe === 'Trial') return h + b('quo', 'request_quote', 'Buat penawaran') + b('cv', 'upgrade', 'Konversi trial');
   if (x.tipe === 'Beli License' && !x.berlaku_sampai) return h + b('inv', 'receipt_long', 'Buat invoice');
@@ -156,62 +167,87 @@ function acts(x) {
 function filt() {
   var q = F.q.toLowerCase().trim();
   return ST.items.filter(function (x) {
-    var st = F.st === 'semua' || (F.st === 'aktif' && (x.kondisi === 'Aktif' || x.kondisi === 'Segera Berakhir')) || (F.st === 'trial' && x.kondisi === 'Trial') ||
+    var st = F.st === 'semua' || (F.st === 'aktif' && validK(x)) || (F.st === 'trial' && x.kondisi === 'Trial') || (F.st === 'seg' && x.kondisi === 'Segera Berakhir') || (F.st === 'mrr' && mrrOf(x) > 0) ||
       (F.st === '30' && x.status === 'Aktif' && x.sisa !== null && x.sisa >= 0 && x.sisa <= 30) || (F.st === 'kedaluwarsa' && x.kondisi === 'Kedaluwarsa') || (F.st === 'dicabut' && x.kondisi === 'Dicabut');
     var ty = F.ty === 'semua' || x.tipe === F.ty;
     return st && ty && (!q || (x.kode + ' ' + x.klien + ' ' + x.pic + ' ' + x.email + ' ' + x.telepon + ' ' + x.paket).toLowerCase().indexOf(q) >= 0);
   });
 }
+function setFilter(st) { F.st = st; F.ty = 'semua'; F.q = ''; F.pg = 1; $('#q').value = ''; $('#ty').value = 'semua'; renderLic(); var t = $('.tcard'); if (t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function renderLic() {
   $$('#seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.st === F.st); });
+  $$('.stat[data-sf]').forEach(function (b) { b.classList.toggle('on', b.dataset.sf === F.st); });
   var rows = filt(), pages = Math.max(1, Math.ceil(rows.length / F.per)); if (F.pg > pages) F.pg = pages;
   var cut = rows.slice((F.pg - 1) * F.per, F.pg * F.per);
-  var none = '<div class="empty">Belum ada lisensi yang cocok. Tekan “+ Lisensi” untuk membuat.</div>';
   $('#lic-body').innerHTML = cut.length ? cut.map(function (x) {
-    return '<tr><td><b>' + esc(x.klien) + '</b><div class="sub">' + esc(x.pic || '—') + (x.telepon ? ' · ' + esc(x.telepon) : '') + '</div></td>' +
+    return '<tr data-k="' + esc(x.kode) + '"><td><b>' + esc(x.klien) + '</b><div class="sub">' + esc(x.pic || '—') + (x.telepon ? ' · ' + esc(x.telepon) : '') + '</div></td>' +
       '<td><span class="mono">' + esc(x.kode) + '</span><button class="ib sm" data-a="copy" data-k="' + esc(x.kode) + '" title="Salin kode" aria-label="Salin kode"><span class="mi">content_copy</span></button></td>' +
       '<td><b>' + esc(x.paket) + '</b>' + tipeChip(x) + '<div class="sub">' + x.maks_karyawan + ' karyawan · ' + x.jml_instalasi + '/' + x.maks_instalasi + (x.fitur ? ' · Menu khusus' : '') + '</div></td>' +
       '<td>' + hargaCell(x) + '</td><td>' + kondChip(x) + '<div class="sub">' + esc(x.berlaku_sampai || 'Selamanya') + '</div></td><td class="act">' + acts(x) + '</td></tr>';
-  }).join('') : '<tr><td colspan="6" class="empty">' + none.replace(/<\/?div[^>]*>/g, '') + '</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="empty">Belum ada lisensi yang cocok. Tekan “+ Lisensi” untuk membuat.</td></tr>';
   $('#lic-cards').innerHTML = cut.length ? cut.map(function (x) {
-    var deal = x.harga_deal || x.harga_awal, hr = x.tipe === 'Trial' ? '<b>Gratis · 14 Hari</b>' : '<b>' + rps(deal) + '</b>' + (x.harga_awal > deal ? ' <s>' + rps(x.harga_awal) + '</s>' : '');
-    var rt = x.tipe === 'Trial' ? 'Lanjut ' + rps(x.harga_lanjut || x.harga_awal) + '/bln' : x.tipe === 'Beli License' ? (x.harga_lanjut > 0 ? 'Maint. ' + rps(x.harga_lanjut) + '/thn' : '') : 'Lanjut ' + rps(x.harga_lanjut || deal) + '/bln';
-    return '<div class="lc"><div class="t"><div><b>' + esc(x.klien) + '</b><div class="sub">' + esc(x.paket) + ' · ' + x.maks_karyawan + '</div></div>' + kondChip(x) + '</div>' +
+    var deal = x.harga_deal || x.harga_awal, hr, rt = '';
+    if (x.tipe === 'Trial') { hr = '<b>Gratis · 14 Hari</b>'; rt = 'Lanjut ' + rps(x.harga_lanjut || x.harga_awal) + '/bln'; }
+    else if (!deal) hr = '<span class="sub">Harga belum diisi</span>';
+    else { hr = '<b>' + rps(deal) + '</b>' + (x.harga_awal > deal ? ' <s>' + rps(x.harga_awal) + '</s>' : ''); rt = x.tipe === 'Beli License' ? (x.harga_lanjut > 0 ? 'Maint. ' + rps(x.harga_lanjut) + '/thn' : '') : 'Lanjut ' + rps(x.harga_lanjut || deal) + '/bln'; }
+    return '<div class="lc" data-k="' + esc(x.kode) + '"><div class="t"><div><b>' + esc(x.klien) + '</b><div class="sub">' + esc(x.paket) + ' · ' + x.maks_karyawan + '</div></div>' + kondChip(x) + '</div>' +
       '<div class="k"><span class="mono">' + esc(x.kode) + '</span>' + tipeChip(x) + '</div><div class="pr"><div>' + hr + '</div><div class="sub">' + rt + '</div></div>' +
       '<div class="bt2"><span>' + esc(x.berlaku_sampai || 'Selamanya') + '</span><span>' + acts(x) + '</span></div></div>';
-  }).join('') : none;
+  }).join('') : '<div class="empty">Belum ada lisensi yang cocok. Tekan “+ Lisensi” untuk membuat.</div>';
   $('#pg-sum').textContent = rows.length + ' dari ' + ST.items.length;
   $('#pg-prev').disabled = F.pg <= 1; $('#pg-next').disabled = F.pg >= pages;
 }
 
-/* ---------- penawaran & invoice ---------- */
+/* ---------- billing: penawaran, invoice & pembayaran ---------- */
+function sisaOf(d) { return Math.max(0, (d.harga_deal || 0) - (d.dibayar || 0)); }
+function openInv(d) { return d.tipe === 'Invoice' && d.status !== 'Lunas' && d.status !== 'Dibatalkan'; }
 function dv(d) {
   if (d.tipe === 'Invoice') {
     if (d.status === 'Lunas') return { c: 'ok', t: 'Lunas' }; if (d.status === 'Dibatalkan') return { c: 'nu', t: 'Dibatalkan' };
-    if (d.jatuh_tempo) { var s = diff(today(), d.jatuh_tempo); if (s < 0) return { c: 'er', t: 'Jatuh Tempo', k: 'reminder' }; if (s <= 7) return { c: 'wn', t: 'H-' + s + ' Reminder', k: 'reminder' }; }
-    return { c: 'nu', t: d.status };
+    var part = d.dibayar > 0;
+    if (d.jatuh_tempo) { var s = diff(today(), d.jatuh_tempo); if (s < 0) return { c: 'er', t: 'Jatuh Tempo', k: 'reminder' }; if (s <= 7) return { c: 'wn', t: 'H-' + s + (part ? ' · Sebagian' : ' Reminder'), k: 'reminder' }; }
+    return part ? { c: 'wn', t: 'Dibayar Sebagian' } : { c: 'nu', t: d.status };
   }
   return { c: d.status === 'Disetujui' ? 'ok' : 'nu', t: d.status };
 }
 function lanjutTxt(skema, v) { return skema === 'Beli License' ? (v > 0 ? 'Maint. ' + rp(v) + '/thn' : '—') : rp(v) + '/bln'; }
+function vaNo(d) { var p = ((ST.bayar || {}).va) || {}, m = /^INV-(\d{4})-(\d+)$/.exec(d.no || ''); return m && p.prefix ? p.prefix + m[1].slice(2) + ('0000' + m[2]).slice(-4) : ''; }
+function payCell(d) {
+  if (d.tipe !== 'Invoice') return '<span class="sub">—</span>';
+  var tot = d.harga_deal || 0, paid = d.dibayar || 0, pc = tot ? Math.min(100, Math.round(paid / tot * 100)) : 0;
+  return '<div class="prog ' + (paid > 0 && paid < tot ? 'wn' : '') + '" style="min-width:110px"><i style="width:' + pc + '%"></i></div><span class="sub">' + rp(paid) + ' / ' + rp(tot) + '</span>';
+}
+function docActs(d) {
+  var v = dv(d), ib = function (a, ic, t, cls) { return '<button class="ib sm ' + (cls || '') + '" data-a="' + a + '" data-n="' + esc(d.no) + '" title="' + t + '" aria-label="' + t + '"><span class="mi">' + ic + '</span></button>'; }, h = '';
+  if (d.tipe === 'Penawaran' && d.status !== 'Disetujui' && d.status !== 'Dibatalkan') h += ib('d2i', 'receipt_long', 'Jadikan invoice');
+  if (openInv(d)) h += ib('dpay', 'payments', 'Catat pembayaran') + ib('dlink', 'link', 'Salin link pembayaran');
+  if (d.status !== 'Lunas' && d.status !== 'Dibatalkan') h += ib('dsend', 'send', d.tipe === 'Penawaran' ? 'Kirim penawaran' : v.k === 'reminder' ? 'Kirim reminder' : 'Kirim invoice');
+  if (v.k === 'reminder' && d.kode && find(d.kode)) h += ib('dren', 'autorenew', 'Renewal');
+  return h + ib('ddel', 'delete', 'Hapus dokumen', 'danger');
+}
 function renderBilling() {
+  var td = today(), ym = td.slice(0, 7), belum = 0, nb = 0, telat = 0, nt = 0, bulan = 0, nbulan = 0, pen = 0;
+  ST.dokumen.forEach(function (d) {
+    if (openInv(d)) { var s = sisaOf(d); belum += s; nb++; if (d.jatuh_tempo && d.jatuh_tempo < td) { telat += s; nt++; } }
+    if (d.tipe === 'Penawaran' && (d.status === 'Draft' || d.status === 'Terkirim')) pen++;
+  });
+  (ST.pembayaran || []).forEach(function (p) { if (String(p.waktu).slice(0, 7) === ym) { bulan += p.jumlah; nbulan++; } });
+  $('#b-belum').textContent = rp(belum); $('#b-belum-n').textContent = nb + ' invoice'; $('#b-telat').textContent = rp(telat); $('#b-telat-n').textContent = nt + ' invoice';
+  $('#b-bulan').textContent = rp(bulan); $('#b-bulan-n').textContent = nbulan + ' pembayaran'; $('#b-pen').textContent = pen;
   $$('#dseg button').forEach(function (b) { b.classList.toggle('on', b.dataset.df === DF); });
-  var rows = ST.dokumen.filter(function (d) { var v = dv(d); return DF === 'semua' || (DF === 'penawaran' && d.tipe === 'Penawaran') || (DF === 'invoice' && d.tipe === 'Invoice') || (DF === 'reminder' && v.k === 'reminder'); });
-  var btn = function (a, t, cls, n) { return '<button class="btn sm ' + (cls || '') + '" data-a="' + a + '" data-n="' + esc(n) + '">' + t + '</button>'; };
-  var ac = function (d) {
-    var h = btn('dv', 'Lihat', '', d.no), v = dv(d);
-    if (d.tipe === 'Penawaran' && d.status !== 'Disetujui' && d.status !== 'Dibatalkan') h += ' ' + btn('d2i', 'Jadikan Invoice', 'p', d.no);
-    if (v.k === 'reminder') h += ' ' + btn('dsend', 'Kirim Reminder', '', d.no) + (d.kode && find(d.kode) ? ' ' + btn('dren', 'Renewal', 'p', d.no) : '');
-    return h;
-  };
+  $$('.stat[data-bf]').forEach(function (b) { b.classList.toggle('on', b.dataset.bf === DF); });
+  var rows = ST.dokumen.filter(function (d) {
+    return DF === 'semua' || (DF === 'penawaran' && d.tipe === 'Penawaran') || (DF === 'invoice' && d.tipe === 'Invoice') || (DF === 'belum' && openInv(d)) ||
+      (DF === 'telat' && openInv(d) && d.jatuh_tempo && d.jatuh_tempo < td) || (DF === 'lunas' && d.tipe === 'Invoice' && d.status === 'Lunas') || (DF === 'bulan' && d.tipe === 'Invoice' && String(d.tgl_bayar).slice(0, 7) === ym);
+  });
   $('#doc-body').innerHTML = rows.length ? rows.map(function (d) {
     var v = dv(d);
-    return '<tr><td><b class="mono">' + esc(d.no) + '</b> · ' + d.tipe + (d.jatuh_tempo ? ' <span class="sub">JT ' + esc(d.jatuh_tempo) + '</span>' : '') + '<div>' + esc(d.klien) + '</div></td><td>' + esc(d.skema) + '</td><td class="r">' + rp(d.harga_awal) + '</td><td class="r"><b>' + rp(d.harga_deal) + '</b></td><td>' + lanjutTxt(d.skema, d.harga_lanjut) + '</td><td><span class="bd ' + v.c + '">' + esc(v.t) + '</span></td><td class="r" style="white-space:nowrap">' + ac(d) + '</td></tr>';
-  }).join('') : '<tr><td colspan="7" class="empty">Belum ada dokumen. Tekan “Buat Penawaran” atau “Buat Invoice”.</td></tr>';
+    return '<tr data-n="' + esc(d.no) + '"><td><b class="mono">' + esc(d.no) + '</b> · ' + d.tipe + '<div>' + esc(d.klien) + '</div></td><td>' + esc(d.skema) + '</td><td class="r"><b>' + rp(d.harga_deal) + '</b></td><td>' + payCell(d) + '</td><td>' + esc(d.jatuh_tempo || '—') + '</td><td><span class="bd ' + v.c + '">' + esc(v.t) + '</span></td><td class="r" style="white-space:nowrap">' + docActs(d) + '</td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty">Tidak ada dokumen pada filter ini.</td></tr>';
   $('#doc-cards').innerHTML = rows.length ? rows.map(function (d) {
     var v = dv(d);
-    return '<div class="lc"><div class="t"><div><b class="mono">' + esc(d.no) + '</b> · ' + d.tipe + '<div>' + esc(d.klien) + '</div></div><span class="bd ' + v.c + '">' + esc(v.t) + '</span></div><div class="pr"><div class="sub">' + esc(d.skema) + ' · Awal ' + rps(d.harga_awal) + '<br><b style="color:var(--on)">Deal ' + rps(d.harga_deal) + '</b></div><div class="sub">' + lanjutTxt(d.skema, d.harga_lanjut) + '</div></div><div class="btns">' + ac(d) + '</div></div>';
-  }).join('') : '<div class="empty">Belum ada dokumen.</div>';
+    return '<div class="lc" data-n="' + esc(d.no) + '"><div class="t"><div><b class="mono">' + esc(d.no) + '</b> · ' + d.tipe + '<div>' + esc(d.klien) + '</div></div><span class="bd ' + v.c + '">' + esc(v.t) + '</span></div><div class="pr"><div><b>' + rps(d.harga_deal) + '</b><div class="sub">' + esc(d.skema) + (d.jatuh_tempo ? ' · JT ' + esc(d.jatuh_tempo) : '') + '</div></div></div>' + (d.tipe === 'Invoice' ? '<div style="margin-top:8px">' + payCell(d) + '</div>' : '') + '<div class="btns">' + docActs(d) + '</div></div>';
+  }).join('') : '<div class="empty">Tidak ada dokumen pada filter ini.</div>';
 }
 
 /* ---------- paket ---------- */
@@ -221,7 +257,7 @@ function renderPaket() {
   $('#pk-grid').innerHTML = ST.paket.length ? ST.paket.map(function (p, i) {
     var ks = p.fitur ? p.fitur.split(',') : ST.fitur.map(function (f) { return f[0]; });
     var ft = ks.length === ST.fitur.length ? 'Seluruh ' + ks.length + ' fitur HRIS' : ks.length <= 3 ? ks.map(function (k) { return names[k] || k; }).join(', ') : ks.length + ' fitur HRIS';
-    return '<div class="card pk"><h3>' + esc(p.nama) + '</h3><div class="sub">Maks. ' + p.maks_karyawan + ' karyawan</div><div class="pr">' + rp(p.harga_bulanan) + ' <small>/bulan</small></div><div>' + esc(ft) + '</div><div class="sub">' + paketUse(p.nama) + ' klien aktif</div><button class="btn" data-a="pk-edit" data-i="' + i + '">Ubah Paket</button></div>';
+    return '<div class="card pk"><h3>' + esc(p.nama) + '</h3><div class="sub">Maks. ' + p.maks_karyawan + ' karyawan</div><div class="pr">' + rp(p.harga_bulanan) + ' <small>/bulan</small></div><div>' + esc(ft) + '</div><div class="sub">' + paketUse(p.nama) + ' klien aktif</div><div class="row"><button class="btn" data-a="pk-edit" data-i="' + i + '">Ubah Paket</button><button class="ib danger" data-a="pk-del" data-i="' + i + '" title="Hapus paket" aria-label="Hapus paket"><span class="mi">delete</span></button></div></div>';
   }).join('') : '<div class="card empty">Belum ada paket.</div>';
 }
 function editPaket(i) {
@@ -245,14 +281,24 @@ function editPaket(i) {
 
 /* ---------- storage drive ---------- */
 function renderStorage() {
-  var L = ST.items.filter(function (x) { return x.drive_kuota_gb > 0; }).map(function (x) { x._pc = Math.round(x.drive_pakai_gb / x.drive_kuota_gb * 100); return x; }).sort(function (a, b) { return b._pc - a._pc; });
-  var tu = 0, tk = 0, hi = 0, ta = 0, td = today(); L.forEach(function (x) { tu += x.drive_pakai_gb; tk += x.drive_kuota_gb; if (x._pc >= 80) hi++; if ((x.cek_terakhir || '').indexOf(td) === 0) ta++; });
+  var all = ST.items.map(function (x) { x._pc = x.drive_kuota_gb > 0 ? Math.round(x.drive_pakai_gb / x.drive_kuota_gb * 100) : -1; return x; }).sort(function (a, b) { return b._pc - a._pc || String(a.klien).localeCompare(b.klien); });
+  var rep = all.filter(function (x) { return x._pc >= 0; }), tu = 0, tk = 0, hi = 0; rep.forEach(function (x) { tu += x.drive_pakai_gb; tk += x.drive_kuota_gb; if (x._pc >= 80) hi++; });
   var big = tk >= 1000, f = function (n) { return big ? (Math.round(n / 10) / 100).toString().replace('.', ',') : gb(n); };
-  $('#st-stats').innerHTML = '<div class="card stat"><div class="sl">Total Terpakai<span class="mi">hard_drive</span></div><b>' + f(tu) + ' / ' + f(tk) + ' ' + (big ? 'TB' : 'GB') + '</b></div><div class="card stat"><div class="sl">Drive ≥80%<span class="mi wn">warning</span></div><b>' + hi + '</b></div><div class="card stat"><div class="sl">Aktif Hari Ini<span class="mi ok">cloud_done</span></div><b>' + ta + ' Drive</b></div>';
-  $('#st-body').innerHTML = L.length ? L.map(function (x) {
+  $('#st-stats').innerHTML = '<div class="card stat"><span class="sl">Total Terpakai<span class="mi">hard_drive</span></span><b>' + (rep.length ? f(tu) + ' / ' + f(tk) + ' ' + (big ? 'TB' : 'GB') : '—') + '</b></div>' +
+    '<div class="card stat"><span class="sl">Drive ≥80%<span class="mi wn">warning</span></span><b>' + hi + '</b></div>' +
+    '<div class="card stat"><span class="sl">Sudah melaporkan<span class="mi ok">cloud_done</span></span><b>' + rep.length + ' / ' + all.length + ' klien</b></div>';
+  $('#st-body').innerHTML = all.length ? all.map(function (x) {
+    if (x._pc < 0) return '<tr data-k="' + esc(x.kode) + '"><td><b>' + esc(x.klien) + '</b><div class="sub mono">' + esc(x.kode) + '</div></td><td class="sub">Belum melaporkan pemakaian Drive</td><td class="sub">' + esc(ago(x.cek_terakhir)) + '</td><td><span class="bd nu">Belum ada data</span></td></tr>';
     var c = x._pc >= 90 ? 'er' : x._pc >= 80 ? 'wn' : '';
-    return '<tr><td><b>' + esc(x.klien) + '</b><div class="sub mono">' + esc(x.drive_id || '—') + '</div></td><td><div class="prog ' + c + '"><i style="width:' + Math.min(100, x._pc) + '%"></i></div><span class="sub">' + gb(x.drive_pakai_gb) + ' / ' + gb(x.drive_kuota_gb) + ' GB · ' + x._pc + '%</span></td><td class="sub">' + esc(ago(x.cek_terakhir)) + '</td><td><span class="bd ' + (c || 'ok') + '">' + (x._pc >= 90 ? 'Kritis' : x._pc >= 80 ? 'Hampir Penuh' : 'Normal') + '</span></td></tr>';
-  }).join('') : '<tr><td colspan="4" class="empty">Belum ada data. Aplikasi klien melaporkan pemakaian Drive saat validasi lisensi (lihat README).</td></tr>';
+    return '<tr data-k="' + esc(x.kode) + '"><td><b>' + esc(x.klien) + '</b><div class="sub mono">' + esc(x.drive_id || x.kode) + '</div></td><td><div class="prog ' + c + '"><i style="width:' + Math.min(100, x._pc) + '%"></i></div><span class="sub">' + gb(x.drive_pakai_gb) + ' / ' + gb(x.drive_kuota_gb) + ' GB · ' + x._pc + '%</span></td><td class="sub">' + esc(ago(x.cek_terakhir)) + '</td><td><span class="bd ' + (c || 'ok') + '">' + (x._pc >= 90 ? 'Kritis' : x._pc >= 80 ? 'Hampir Penuh' : 'Normal') + '</span></td></tr>';
+  }).join('') : '<tr><td colspan="4" class="empty">Belum ada klien.</td></tr>';
+}
+var DRIVE_SNIP = "/* Tambahkan di License.gs aplikasi klien Next One */\nfunction driveInfo_() {\n  try {\n    var GB = 1073741824;\n    return {\n      id: Session.getEffectiveUser().getEmail(),\n      pakai_gb: Math.round(DriveApp.getStorageUsed() / GB * 100) / 100,\n      kuota_gb: Math.round(DriveApp.getStorageLimit() / GB * 100) / 100\n    };\n  } catch (e) { return null; }\n}\n\n/* Lalu pada body POST validasi ke License Server, tambahkan field drive: */\n/* { key: ..., domain: ..., version: ..., url: ..., drive: driveInfo_() } */";
+function driveGuide() {
+  var m = modal(mhead('Panduan koneksi Storage Drive', 'Data Drive hanya terisi bila aplikasi klien ikut mengirimnya.') + '<div class="mb"><p style="margin:12px 0 0">Validasi lisensi saat ini hanya mengirim kode, ID instalasi, versi, dan link aplikasi. Karena itu klien yang sudah terhubung tetap tampil <b>“Belum melaporkan”</b> sampai aplikasinya mengirim pemakaian Drive.</p>' +
+    '<ol style="margin:12px 0 0;padding-left:20px;line-height:22px"><li>Buka proyek Apps Script <b>aplikasi klien</b> (file <span class="mono">License.gs</span>).</li><li>Tempel fungsi di bawah, lalu tambahkan <span class="mono">drive: driveInfo_()</span> pada data yang dikirim saat validasi.</li><li>Di <span class="mono">appsscript.json</span> klien, pastikan ada izin <span class="mono">drive.readonly</span> dan <span class="mono">userinfo.email</span>, lalu deploy versi baru.</li><li>Setelah klien memvalidasi lagi (otomatis tiap hari, atau tombol Validasi Ulang), datanya muncul di sini.</li></ol>' +
+    '<div class="code" id="dg-code"></div></div><div class="mf"><button class="btn" data-x>Tutup</button><button class="btn p" id="dg-copy"><span class="mi">content_copy</span>Salin kode</button></div>', 'w');
+  $('#dg-code', m).textContent = DRIVE_SNIP; $('#dg-copy', m).onclick = function () { copy($('#dg-code', m).textContent); };
 }
 
 /* ---------- log & aktivitas ---------- */
@@ -322,7 +368,7 @@ function renderMore() {
     '<label class="sw"><input type="checkbox" id="m-nt"' + (ST.profil.notif ? ' checked' : '') + '> Notifikasi renewal otomatis (email H-30 / H-7 / H-1)</label></div>' +
     '<div class="card" style="padding:16px"><div class="phead"><h2>Storage Drive Klien</h2><button class="btn sm" data-go="storage">Lihat semua</button></div>' +
     (top.length ? top.map(function (x) { var c = x._pc >= 90 ? 'er' : x._pc >= 80 ? 'wn' : ''; return '<div style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>' + esc(x.klien) + '</b><span class="bd ' + (c || 'ok') + '">' + x._pc + '%</span></div><div class="prog ' + c + '" style="margin-top:6px"><i style="width:' + Math.min(100, x._pc) + '%"></i></div><div class="sub">' + gb(x.drive_pakai_gb) + '/' + gb(x.drive_kuota_gb) + ' GB · Akses: ' + esc(ago(x.cek_terakhir)) + '</div></div>'; }).join('') : '<div class="sub" style="margin-top:8px">Belum ada data Drive dari klien.</div>') + '</div>' +
-    '<div class="card" style="padding:16px"><div class="btns"><button class="btn" id="m-log"><span class="mi">download</span>Ekspor Log Validasi CSV</button><button class="btn" data-go="log"><span class="mi">fact_check</span>Log Validasi</button><button class="btn" data-go="aktivitas"><span class="mi">history</span>Aktivitas</button><button class="btn d" id="m-out"><span class="mi">logout</span>Keluar</button></div></div>';
+    '<div class="card" style="padding:16px"><div class="btns"><button class="btn" id="m-log"><span class="mi">download</span>Ekspor Log Validasi CSV</button><button class="btn" data-go="bayar"><span class="mi">account_balance_wallet</span>Metode Pembayaran</button><button class="btn" data-go="email"><span class="mi">mail</span>Template Email</button><button class="btn" data-go="log"><span class="mi">fact_check</span>Log Validasi</button><button class="btn" data-go="aktivitas"><span class="mi">history</span>Aktivitas</button><button class="btn d" id="m-out"><span class="mi">logout</span>Keluar</button></div></div>';
   $('#m-nt').onchange = function (e) { setNotif(e.target.checked, e.target); };
   $('#m-log').onclick = exportLog; $('#m-out').onclick = logout;
 }
@@ -373,34 +419,74 @@ function createLic() {
   };
 }
 
-/* ---------- detail klien ---------- */
-function detail(k) {
-  var x = find(k); if (!x) return;
+/* ---------- detail klien (halaman, bukan pop-up) ---------- */
+var DK = '', PUSHED = false;
+function openDetail(k) { if (!find(k)) return; DK = k; PUSHED = true; try { location.hash = 'klien-' + k; } catch (e) { } show('detail'); }
+function closeDetail() { if (PUSHED && history.length > 1) { PUSHED = false; history.back(); } else show('lisensi'); }
+function route() {
+  var m = /^#klien-(SHR-[A-Z0-9-]+)$/.exec(location.hash);
+  if (m && find(m[1])) { if (VIEW !== 'detail' || DK !== m[1]) { DK = m[1]; show('detail'); } }
+  else if (VIEW === 'detail') show('lisensi');
+}
+function initial(s) { return (String(s || '?').replace(/^(PT|CV|UD)\.?\s+/i, '').trim().charAt(0) || '?').toUpperCase(); }
+function renderDetail() {
+  var x = find(DK);
+  if (!x) { show('lisensi'); return; }
   var names = {}; ST.fitur.forEach(function (f) { names[f[0]] = f[1]; });
-  var wa = waNum(x.telepon), bt = function (a, ic, t, cls) { return '<button class="btn sm ' + (cls || '') + '" data-d="' + a + '"><span class="mi" style="font-size:16px">' + ic + '</span>' + t + '</button>'; };
-  var m = modal(mhead(esc(x.klien) + ' ' + tipeChip(x), kondChip(x) + ' · <span class="mono">' + esc(x.kode) + '</span>') + '<div class="mb">' +
-    '<div class="g3"><div class="kv"><span>Harga awal</span><b>' + rp(x.harga_awal) + '</b></div><div class="kv"><span>Harga deal</span><b>' + rp(x.harga_deal) + '</b></div><div class="kv"><span>Perpanjangan / beli</span><b>' + lanjutTxt(x.tipe === 'Beli License' ? 'Beli License' : 'Langganan', x.harga_lanjut) + '</b></div></div>' +
-    '<div class="dtg"><div><span>Paket</span><b>' + esc(x.paket) + ' · maks. ' + x.maks_karyawan + ' karyawan</b></div><div><span>Berlaku sampai</span><b>' + esc(x.berlaku_sampai || 'Selamanya') + '</b></div><div><span>Versi aplikasi</span><b>' + (x.versi ? 'v' + esc(x.versi) : '—') + '</b></div><div><span>Terakhir aktif</span><b>' + esc(x.cek_terakhir || 'belum pernah') + '</b></div><div><span>Instalasi</span><b>' + x.jml_instalasi + ' / ' + x.maks_instalasi + '</b></div><div><span>Dibuat</span><b>' + esc(x.dibuat) + '</b></div></div>' +
-    '<div class="sec-t">Fitur aktif' + (x.fitur ? ' (khusus klien ini)' : '') + '</div><div class="chips">' + (x.fitur_efektif || []).map(function (f) { return '<span class="bd ok">' + esc(names[f] || f) + '</span>'; }).join('') + '</div>' +
-    '<div class="btns" style="margin-top:14px">' + (wa ? '<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo ' + (x.pic || x.klien) + ', kami dari ' + (B.nama || 'Next One') + '. ') + '"><span class="mi" style="font-size:16px">chat</span>WhatsApp</a>' : '') + (x.link_app ? '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(x.link_app) + '"><span class="mi" style="font-size:16px">open_in_new</span>Buka aplikasi klien</a>' : '') + bt('quo', 'request_quote', 'Buat Penawaran') + bt('inv', 'receipt', 'Buat Invoice') + bt('rem', 'notifications_active', 'Reminder') + '</div>' +
-    '<div class="sec-t">Kelola lisensi</div><div class="btns">' + (x.tipe === 'Trial' ? bt('cv', 'upgrade', 'Konversi Trial', 'p') : '') + (x.berlaku_sampai ? bt('ren', 'autorenew', 'Renewal') : '') + bt('menu', 'tune', 'Atur Menu & Fitur') + bt('pk', 'inventory_2', 'Ganti Paket') + bt('mail', 'mail', 'Email Kode') + bt('unb', 'link_off', 'Lepas Instalasi') + bt('st', x.status === 'Aktif' ? 'block' : 'check_circle', x.status === 'Aktif' ? 'Cabut Lisensi' : 'Aktifkan', x.status === 'Aktif' ? 'd' : '') + '</div>' +
-    '<div class="sec-t">Data klien</div>' + fl('Nama PT / CV', inp('e-k', x.klien)) + '<div class="g2">' + fl('Nama PIC', inp('e-pic', x.pic)) + fl('Telepon / WhatsApp', inp('e-t', x.telepon, 'type="tel"')) + '</div>' + fl('Email', inp('e-e', x.email, 'type="email"')) +
-    fl('Link aplikasi klien (https://script.google.com/…/exec)', inp('e-l', x.link_app)) + '<div class="g3">' + fl('Harga awal', inp('e-a', x.harga_awal, 'type="number" min="0"')) + fl('Harga deal', inp('e-d', x.harga_deal, 'type="number" min="0"')) + fl('Perpanjangan / maint.', inp('e-n', x.harga_lanjut, 'type="number" min="0"')) + '</div>' + fl('Catatan', inp('e-c', x.catatan)) + '</div>' +
-    '<div class="mf"><button class="btn" data-x>Tutup</button><button class="btn p" data-d="save">Simpan Data</button></div>', 'w');
-  m.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-d]'); if (!b) return; var a = b.dataset.d;
-    if (a === 'quo') { m.close(); docForm({ tipe: 'Penawaran', kode: k }); }
-    else if (a === 'inv') { m.close(); docForm({ tipe: 'Invoice', kode: k }); }
-    else if (a === 'rem') remind(k, b);
-    else if (a === 'ren') { m.close(); renewal(k); }
-    else if (a === 'cv') { m.close(); convertTrial(k); }
-    else if (a === 'menu') { m.close(); menuFitur(k); }
-    else if (a === 'pk') { m.close(); gantiPaket(k); }
-    else if (a === 'mail') run(b, function () { return api('email', { kode: k }).then(function () { toast('Kode dikirim ke ' + x.email); }); });
-    else if (a === 'unb') { if (confirm('Lepas semua instalasi terikat pada ' + x.klien + '? Klien bisa memasang ulang kode ini di instalasi baru.')) run(b, function () { return api('unbind', { kode: k }).then(mdone(b, m, 'Instalasi dilepas.')); }); }
-    else if (a === 'st') { var on = x.status !== 'Aktif'; if (confirm((on ? 'Aktifkan kembali ' : 'Cabut ') + 'lisensi ' + x.klien + '?' + (on ? '' : ' Aplikasi klien masuk mode baca saja pada validasi berikutnya.'))) run(b, function () { return api('setStatus', { kode: k, aktif: on }).then(mdone(b, m, on ? 'Diaktifkan.' : 'Dicabut.')); }); }
-    else if (a === 'save') run(b, function () { return api('note', { kode: k, klien: $('#e-k', m).value, pic: $('#e-pic', m).value, telepon: $('#e-t', m).value, email: $('#e-e', m).value, link_app: $('#e-l', m).value, catatan: $('#e-c', m).value, harga_awal: $('#e-a', m).value, harga_deal: $('#e-d', m).value, harga_lanjut: $('#e-n', m).value }).then(mdone(b, m, 'Data klien disimpan.')); });
-  });
+  var wa = waNum(x.telepon), dated = !!x.berlaku_sampai, deal = x.harga_deal || x.harga_awal, beli = x.tipe === 'Beli License';
+  var sisaTxt = !dated ? 'Tanpa batas waktu' : x.sisa < 0 ? 'Lewat ' + (-x.sisa) + ' hari' : x.sisa === 0 ? 'Berakhir hari ini' : x.sisa + ' hari lagi';
+  var row = function (a, ic, t, cls) { return '<button class="arow ' + (cls || '') + '" data-dx="' + a + '"><span class="mi">' + ic + '</span>' + t + '<span class="mi ch">chevron_right</span></button>'; };
+  var docs = ST.dokumen.filter(function (d) { return d.kode === x.kode || d.klien === x.klien; });
+  var prim = x.tipe === 'Trial' ? '<button class="btn p" data-dx="cv"><span class="mi">upgrade</span>Konversi Trial</button>' : dated ? '<button class="btn p" data-dx="ren"><span class="mi">autorenew</span>Renewal</button>' : '';
+  var drv = x.drive_kuota_gb > 0 ? (function () { var pc = Math.round(x.drive_pakai_gb / x.drive_kuota_gb * 100), c = pc >= 90 ? 'er' : pc >= 80 ? 'wn' : ''; return '<div class="card sec"><h3>Storage Drive</h3><div class="prog ' + c + '"><i style="width:' + Math.min(100, pc) + '%"></i></div><div class="sub">' + gb(x.drive_pakai_gb) + ' dari ' + gb(x.drive_kuota_gb) + ' GB terpakai · ' + pc + '%' + (x.drive_id ? ' · ' + esc(x.drive_id) : '') + '</div></div>'; })() : '';
+  $('#dt-box').innerHTML =
+    '<div class="panel"><button class="back" data-dx="back"><span class="mi">arrow_back</span>Semua lisensi</button>' +
+    '<div class="card dh-hero"><div class="dh-id"><div class="avt">' + esc(initial(x.klien)) + '</div><div style="min-width:0"><h2 class="dh-name">' + esc(x.klien) + '</h2><div class="dh-meta">' + kondChip(x) + tipeChip(x) + '<span class="mono">' + esc(x.kode) + '</span><button class="ib sm" data-dx="copy" title="Salin kode" aria-label="Salin kode"><span class="mi">content_copy</span></button></div></div></div>' +
+    '<div class="row">' + (wa ? '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Halo ' + (x.pic || x.klien) + ', kami dari ' + (B.nama || 'Next One') + '. ') + '"><span class="mi">chat</span>WhatsApp</a>' : '') + prim + '</div></div>' +
+    '<div class="kpis"><div class="card kpi"><span>Masa berlaku</span><b>' + esc(x.berlaku_sampai || 'Selamanya') + '</b><small>' + sisaTxt + '</small></div>' +
+    '<div class="card kpi"><span>Harga deal</span><b>' + (x.tipe === 'Trial' ? 'Gratis' : deal ? rp(deal) : '—') + '</b><small>' + (x.harga_awal > deal && deal ? 'Awal ' + rp(x.harga_awal) : x.tipe === 'Trial' ? 'Trial 14 hari' : deal ? 'Sama dengan harga awal' : 'Belum diisi') + '</small></div>' +
+    '<div class="card kpi"><span>' + (beli ? 'Maintenance' : 'Perpanjangan') + '</span><b>' + (x.harga_lanjut > 0 ? rp(x.harga_lanjut) : '—') + '</b><small>' + (x.harga_lanjut > 0 ? (beli ? 'per tahun' : 'per bulan') : 'Belum diisi') + '</small></div>' +
+    '<div class="card kpi"><span>Instalasi</span><b>' + x.jml_instalasi + ' / ' + x.maks_instalasi + '</b><small>' + (x.versi ? 'Aplikasi v' + esc(x.versi) : 'Belum terpasang') + '</small></div></div>' +
+    '<div class="dgrid"><div class="dcol">' +
+    '<div class="card sec"><h3>Informasi lisensi</h3><div class="dl"><div><span>Paket</span><b>' + esc(x.paket) + ' · maks. ' + x.maks_karyawan + ' karyawan</b></div><div><span>Tipe</span><b>' + esc(x.tipe) + '</b></div><div><span>Terakhir aktif</span><b>' + (x.cek_terakhir ? esc(x.cek_terakhir) + ' · ' + esc(ago(x.cek_terakhir)) : 'Belum pernah') + '</b></div><div><span>Dibuat</span><b>' + esc(x.dibuat) + '</b></div><div><span>PIC</span><b>' + esc(x.pic || '—') + '</b></div><div><span>Kontak</span><b>' + esc([x.telepon, x.email].filter(Boolean).join(' · ') || '—') + '</b></div><div><span>Aplikasi klien</span><b>' + (x.link_app ? '<a target="_blank" rel="noopener" href="' + esc(x.link_app) + '">Buka aplikasi</a>' : '—') + '</b></div><div><span>Menu</span><b>' + (x.fitur ? 'Khusus klien ini' : 'Mengikuti paket') + '</b></div></div></div>' +
+    '<div class="card sec"><h3>Fitur aktif <button class="btn sm" data-dx="menu"><span class="mi" style="font-size:16px">tune</span>Atur</button></h3><div class="chips" style="margin-top:0">' + ((x.fitur_efektif || []).map(function (f) { return '<span class="bd ok">' + esc(names[f] || f) + '</span>'; }).join('') || '<span class="sub">Belum ada fitur.</span>') + '</div></div>' +
+    drv +
+    '<div class="card sec"><h3>Penawaran &amp; Invoice <span class="row"><button class="btn sm" data-dx="quo">+ Penawaran</button><button class="btn sm" data-dx="inv">+ Invoice</button></span></h3>' +
+    (docs.length ? docs.map(function (d) { var v = dv(d); return '<div class="mrow" data-dx="doc" data-n="' + esc(d.no) + '"><div><b class="mono">' + esc(d.no) + '</b><div class="sub">' + d.tipe + ' · ' + esc(d.skema) + '</div></div><div style="text-align:right"><b>' + rp(d.harga_deal) + '</b><div><span class="bd ' + v.c + '">' + esc(v.t) + '</span></div></div></div>'; }).join('') : '<div class="sub">Belum ada dokumen untuk klien ini.</div>') + '</div>' +
+    '<div class="card sec"><h3>Data klien</h3><div class="g2" style="margin-top:-12px">' + fl('Nama PT / CV', inp('e-k', x.klien)) + fl('Nama PIC', inp('e-pic', x.pic)) + fl('Telepon / WhatsApp', inp('e-t', x.telepon, 'type="tel"')) + fl('Email', inp('e-e', x.email, 'type="email"')) + '</div>' +
+    fl('Link aplikasi klien (https://script.google.com/…/exec)', inp('e-l', x.link_app)) + '<div class="g3">' + fl('Harga awal (Rp)', inp('e-a', x.harga_awal, 'type="number" min="0"')) + fl('Harga deal (Rp)', inp('e-d', x.harga_deal, 'type="number" min="0"')) + fl(beli ? 'Maintenance (Rp/thn)' : 'Perpanjangan (Rp/bln)', inp('e-n', x.harga_lanjut, 'type="number" min="0"')) + '</div>' + fl('Catatan', inp('e-c', x.catatan)) +
+    '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn p" data-dx="save"><span class="mi">save</span>Simpan perubahan</button></div></div>' +
+    '<div class="card sec"><h3>Riwayat aktivitas</h3><div id="dt-akt" class="sub">Memuat…</div></div>' +
+    '</div><aside class="dcol side"><div class="card sec" style="padding:12px"><h3 style="padding:4px 10px 0;margin-bottom:6px">Tindakan</h3><div class="alist">' +
+    (x.tipe === 'Trial' ? row('cv', 'upgrade', 'Konversi trial', 'p') : '') + (dated ? row('ren', 'autorenew', 'Renewal', x.tipe === 'Trial' ? '' : 'p') : '') + row('quo', 'request_quote', 'Buat penawaran') + row('inv', 'receipt_long', 'Buat invoice') + (dated ? row('rem', 'notifications_active', 'Kirim reminder') : '') + row('mail', 'mail', 'Kirim email kode') +
+    '<hr>' + row('menu', 'tune', 'Atur menu &amp; fitur') + row('pk', 'inventory_2', 'Ganti paket') + (x.jml_instalasi ? row('unb', 'link_off', 'Lepas instalasi') : '') +
+    '<hr>' + (x.status === 'Aktif' ? row('st', 'block', 'Cabut lisensi', 'd') : row('st', 'check_circle', 'Aktifkan kembali')) + row('del', 'delete', 'Hapus lisensi', 'd') +
+    '</div></div></aside></div></div>';
+  loadDetailAkt(x.kode);
+}
+function loadDetailAkt(k) {
+  api('aktivitas').then(function (r) {
+    var box = $('#dt-akt'); if (!box || DK !== k) return;
+    var L = r.items.filter(function (a) { return a.kode === k; }).slice(0, 8);
+    box.innerHTML = L.length ? '<ul class="tl">' + L.map(function (a) { return '<li><b>' + esc(a.aksi) + '</b><div class="sub">' + esc(a.waktu) + (a.perubahan ? ' · ' + esc(a.perubahan) : '') + '</div></li>'; }).join('') + '</ul>' : 'Belum ada aktivitas tercatat.';
+  }).catch(function () { var box = $('#dt-akt'); if (box) box.textContent = 'Riwayat tidak bisa dimuat.'; });
+}
+function detailAct(a, btn) {
+  var k = DK, x = find(k); if (!x) return;
+  if (a === 'back') closeDetail();
+  else if (a === 'copy') copy(k);
+  else if (a === 'quo') docForm({ tipe: 'Penawaran', kode: k });
+  else if (a === 'inv') docForm({ tipe: 'Invoice', kode: k });
+  else if (a === 'rem') remind(k, btn);
+  else if (a === 'ren') renewal(k);
+  else if (a === 'cv') convertTrial(k);
+  else if (a === 'menu') menuFitur(k);
+  else if (a === 'pk') gantiPaket(k);
+  else if (a === 'del') deleteLic(k, btn);
+  else if (a === 'mail') { if (!x.email) return toast('Email klien belum diisi. Isi di bagian Data klien.', true); run(btn, function () { return api('email', { kode: k }).then(function () { toast('Kode dikirim ke ' + x.email); }); }); }
+  else if (a === 'unb') { if (confirm('Lepas semua instalasi terikat pada ' + x.klien + '? Klien bisa memasang ulang kode ini di instalasi baru.')) run(btn, function () { return api('unbind', { kode: k }).then(function () { toast('Instalasi dilepas.'); return load(); }); }); }
+  else if (a === 'st') { var on = x.status !== 'Aktif'; if (confirm((on ? 'Aktifkan kembali ' : 'Cabut ') + 'lisensi ' + x.klien + '?' + (on ? '' : ' Aplikasi klien masuk mode baca saja pada validasi berikutnya.'))) run(btn, function () { return api('setStatus', { kode: k, aktif: on }).then(function () { toast((on ? 'Diaktifkan.' : 'Dicabut.') + pm()); return load(); }); }); }
+  else if (a === 'save') run(btn, function () { return api('note', { kode: k, klien: $('#e-k').value, pic: $('#e-pic').value, telepon: $('#e-t').value, email: $('#e-e').value, link_app: $('#e-l').value, catatan: $('#e-c').value, harga_awal: $('#e-a').value, harga_deal: $('#e-d').value, harga_lanjut: $('#e-n').value }).then(function () { toast('Data klien disimpan.'); return load(); }); });
 }
 function remind(k, btn) { var x = find(k); if (!x) return; if (!x.email) return toast('Email klien belum diisi (buka Detail untuk mengisi).', true); if (!x.berlaku_sampai) return toast('Lisensi ini berlaku selamanya.', true); if (confirm('Kirim email reminder ke ' + x.email + '?')) run(btn, function () { return api('reminder', { kode: k }).then(function () { toast('Reminder dikirim ke ' + x.email); }); }); }
 function reactivate(k, btn) { var x = find(k); if (confirm('Aktifkan kembali lisensi ' + x.klien + '?')) run(btn, function () { return api('setStatus', { kode: k, aktif: true }).then(function () { toast('Diaktifkan.' + pm()); return load(); }); }); }
@@ -453,13 +539,82 @@ function docForm(o) {
   $('#q-k', m).onchange = function (e) { var f = ST.items.filter(function (i) { return i.klien === e.target.value; })[0]; if (f) { kode = f.kode; if (!$('#q-e', m).value) $('#q-e', m).value = f.email; } else kode = ''; };
   $('#q-ok', m).onclick = function (e) { run(e.target, function () { return api('docSave', { tipe: $('#q-t', m).value, kode: kode, klien: $('#q-k', m).value, email: $('#q-e', m).value, skema: $('#q-s', m).value, jatuh_tempo: $('#q-j', m).value, harga_awal: $('#q-a', m).value, harga_deal: $('#q-d', m).value, harga_lanjut: $('#q-l', m).value }).then(function (r) { m.close(); toast('Dokumen ' + r.no + ' disimpan.'); return load().then(function () { show('billing'); docView(r.no); }); }); }); };
 }
-function docView(n) {
-  var d = findDoc(n); if (!d) return; var v = dv(d), isInv = d.tipe === 'Invoice';
-  var m = modal(mhead(esc(d.no) + ' · ' + d.tipe + ' ' + esc(d.klien), '<span class="bd ' + v.c + '">' + esc(v.t) + '</span>' + (d.jatuh_tempo ? ' · jatuh tempo ' + esc(d.jatuh_tempo) : '')) + '<div class="mb"><div class="doc"><div class="dh"><div class="logo">' + (B.logo ? '<img alt="" src="' + esc(B.logo) + '">' : SHIELD) + '</div><div><b>' + esc(B.nama || 'Next One') + '</b><div class="sub">' + esc((ST.profil.pt_alamat || '') + (ST.profil.pt_npwp ? ' · NPWP ' + ST.profil.pt_npwp : '')) + '</div></div></div>' +
+function penawaranView(d, v) {
+  var m = modal(mhead(esc(d.no) + ' · Penawaran', esc(d.klien) + ' · <span class="bd ' + v.c + '">' + esc(v.t) + '</span>') + '<div class="mb"><div class="doc"><div class="dh"><div class="logo">' + (B.logo ? '<img alt="" src="' + esc(B.logo) + '">' : SHIELD) + '</div><div><b>' + esc(B.nama || 'Next One') + '</b><div class="sub">' + esc((ST.profil.pt_alamat || '') + (ST.profil.pt_npwp ? ' · NPWP ' + ST.profil.pt_npwp : '')) + '</div></div></div>' +
     '<table><tr><td class="sub">Kepada</td><td class="r"><b>' + esc(d.klien) + '</b></td></tr><tr><td class="sub">Skema</td><td class="r">' + esc(d.skema) + '</td></tr><tr><td class="sub">Harga awal</td><td class="r">' + rp(d.harga_awal) + '</td></tr><tr><td class="sub">Harga deal</td><td class="r"><b>' + rp(d.harga_deal) + '</b></td></tr><tr><td class="sub">' + (d.skema === 'Beli License' ? 'Maintenance' : 'Perpanjangan') + '</td><td class="r">' + lanjutTxt(d.skema, d.harga_lanjut) + '</td></tr></table>' + (d.catatan ? '<div class="sub" style="margin-top:8px">' + esc(d.catatan) + '</div>' : '') + '</div></div>' +
-    '<div class="mf">' + (isInv && d.status !== 'Lunas' && d.status !== 'Dibatalkan' ? '<button class="btn" id="v-lunas" style="margin-right:auto"><span class="mi" style="font-size:16px">check</span>Tandai Lunas</button>' : '') + '<button class="btn" data-x>Tutup</button><button class="btn p" id="v-send"><span class="mi" style="font-size:16px">mail</span>' + (isInv ? 'Kirim Reminder' : 'Kirim Penawaran') + '</button></div>');
-  $('#v-send', m).onclick = function (e) { run(e.target, function () { return api('docSend', { no: n }).then(function () { m.close(); toast('Dokumen dikirim.'); return load(); }); }); };
-  var lu = $('#v-lunas', m); if (lu) lu.onclick = function (e) { run(e.target, function () { return api('docStatus', { no: n, status: 'Lunas' }).then(function () { m.close(); toast('Ditandai lunas.'); return load(); }); }); };
+    '<div class="mf">' + (d.status !== 'Disetujui' && d.status !== 'Dibatalkan' ? '<button class="btn" id="v-inv" style="margin-right:auto"><span class="mi" style="font-size:16px">receipt_long</span>Jadikan Invoice</button>' : '') + '<button class="btn" data-x>Tutup</button><button class="btn p" id="v-send"><span class="mi" style="font-size:16px">mail</span>Kirim Penawaran</button></div>');
+  $('#v-send', m).onclick = function (e) { run(e.target, function () { return api('docSend', { no: d.no }).then(function () { m.close(); toast('Penawaran dikirim.'); return load(); }); }); };
+  var vi = $('#v-inv', m); if (vi) vi.onclick = function (e) { run(e.target, function () { return api('docToInvoice', { no: d.no }).then(function (r) { m.close(); toast('Invoice ' + r.no + ' dibuat.'); return load().then(function () { docView(r.no); }); }); }); };
+}
+function docView(n) {
+  var d = findDoc(n); if (!d) return;
+  if (d.tipe !== 'Invoice') return penawaranView(d, dv(d));
+  var m = modal('<div id="iv-head"></div><div class="mb" id="iv-body"></div><div class="mf" id="iv-foot"></div>', 'w');
+  m.tab = null; m.addEventListener('click', function (e) { invClick(m, n, e); }); m.addEventListener('change', function (e) { invChange(m, n, e); });
+  drawInvoice(m, n);
+}
+function methodPane(d, k, sis) {
+  var pc = ST.bayar || {};
+  if (k === 'transfer') return (pc.transfer || []).map(function (t) { return '<div class="acct"><div><b>' + esc(t.bank) + '</b><div class="mono big">' + esc(t.no) + '</div><div class="sub">' + (t.an ? 'a.n. ' + esc(t.an) : '') + '</div></div><button class="btn sm" data-cp="' + esc(t.no) + '"><span class="mi" style="font-size:16px">content_copy</span>Salin</button></div>'; }).join('') + '<div class="sub" style="margin-top:8px">Transfer tepat ' + rp(sis) + ' dan sertakan nomor invoice ' + esc(d.no) + ' pada berita.</div>';
+  if (k === 'va') { var v = vaNo(d); return '<div class="acct"><div><b>' + esc((pc.va || {}).nama || 'Virtual Account') + '</b><div class="mono big">' + esc(v || '—') + '</div><div class="sub">' + ((pc.va || {}).an ? 'a.n. ' + esc(pc.va.an) + ' · ' : '') + 'khusus invoice ' + esc(d.no) + '</div></div>' + (v ? '<button class="btn sm" data-cp="' + esc(v) + '"><span class="mi" style="font-size:16px">content_copy</span>Salin</button>' : '') + '</div>'; }
+  if (k === 'qris') {
+    if (sis <= 0) return '<div class="sub">Invoice sudah lunas, QR tidak diperlukan.</div>';
+    try { return '<div class="qrbox">' + QRIS.svg(QRIS.dynamic(pc.qris.payload, sis)) + '</div><div class="sub" style="text-align:center;margin-top:8px">Scan dengan aplikasi bank atau e-wallet. Nominal <b>' + rp(sis) + '</b> sudah terisi otomatis' + (pc.qris.merchant ? ' · ' + esc(pc.qris.merchant) : '') + '.</div>'; }
+    catch (e) { return '<div class="alert"><span class="mi">error</span><span>' + esc(e.message) + '</span></div>'; }
+  }
+  return '';
+}
+function drawInvoice(m, n) {
+  var d = findDoc(n); if (!d) { m.close(); return; }
+  var v = dv(d), tot = d.harga_deal || 0, paid = d.dibayar || 0, sis = sisaOf(d), pc = ST.bayar || {}, avail = pc.metode || [];
+  var on = (d.metode ? d.metode.split(',') : avail).filter(function (k) { return avail.indexOf(k) >= 0; }), NAMA = { transfer: 'Transfer Bank', va: 'Virtual Account', qris: 'QRIS' };
+  if (!m.tab || on.indexOf(m.tab) < 0) m.tab = on[0] || null;
+  var pays = (ST.pembayaran || []).filter(function (p) { return p.no === n; }), pct = tot ? Math.min(100, Math.round(paid / tot * 100)) : 0;
+  $('#iv-head', m).innerHTML = mhead(esc(d.no) + ' · Invoice', esc(d.klien) + ' · <span class="bd ' + v.c + '">' + esc(v.t) + '</span>' + (d.jatuh_tempo ? ' · jatuh tempo ' + esc(d.jatuh_tempo) : ''));
+  $$('[data-x]', m).forEach(function (b) { b.onclick = function () { m.close(); }; });
+  $('#iv-body', m).innerHTML =
+    '<div class="g3"><div class="kv"><span>Total tagihan</span><b>' + rp(tot) + '</b></div><div class="kv"><span>Sudah dibayar</span><b>' + rp(paid) + '</b></div><div class="kv"><span>Sisa tagihan</span><b>' + rp(sis) + '</b></div></div>' +
+    '<div class="prog ' + (paid > 0 && paid < tot ? 'wn' : '') + '" style="margin-top:12px"><i style="width:' + pct + '%"></i></div><div class="sub">' + pct + '% terbayar · ' + esc(d.skema) + (d.catatan ? ' · ' + esc(d.catatan) : '') + '</div>' +
+    '<div class="sec-t">Cara pembayaran untuk klien</div>' +
+    (avail.length ? '<div class="row" style="margin-top:8px">' + avail.map(function (k) { return '<label class="chk"><input type="checkbox" data-mt="' + k + '"' + (on.indexOf(k) >= 0 ? ' checked' : '') + '> ' + NAMA[k] + '</label>'; }).join('') + '</div>' +
+      (on.length ? '<div class="seg" style="margin-top:12px">' + on.map(function (k) { return '<button data-ptab="' + k + '" class="' + (k === m.tab ? 'on' : '') + '">' + NAMA[k] + '</button>'; }).join('') + '</div><div>' + methodPane(d, m.tab, sis) + '</div>' : '<div class="sub" style="margin-top:10px">Pilih minimal satu metode agar klien tahu cara membayar.</div>')
+      : '<div class="info"><span class="mi">info</span><span>Belum ada metode pembayaran. Atur transfer bank, virtual account, atau QRIS di <a href="#" data-go="bayar" data-xm>Metode Pembayaran</a>.</span></div>') +
+    '<div class="sec-t">Riwayat pembayaran</div>' +
+    (pays.length ? pays.map(function (p) { return '<div class="mrow" style="cursor:default"><div><b>' + rp(p.jumlah) + '</b><div class="sub">' + esc(p.waktu) + ' · ' + esc(p.metode) + (p.ref ? ' · ' + esc(p.ref) : '') + (p.catatan ? ' · ' + esc(p.catatan) : '') + '</div></div><button class="ib sm danger" data-pdel="' + esc(p.id) + '" title="Hapus catatan pembayaran" aria-label="Hapus catatan pembayaran"><span class="mi">delete</span></button></div>'; }).join('') : '<div class="sub" style="margin-top:6px">Belum ada pembayaran tercatat.</div>');
+  $('#iv-foot', m).innerHTML = '<button class="btn" data-iv="link" style="margin-right:auto"><span class="mi" style="font-size:16px">link</span>Salin link bayar</button><button class="btn" data-x>Tutup</button>' +
+    (d.status !== 'Dibatalkan' && d.status !== 'Lunas' ? '<button class="btn" data-iv="send"><span class="mi" style="font-size:16px">mail</span>' + (v.k === 'reminder' ? 'Kirim reminder' : 'Kirim invoice') + '</button>' : '') +
+    (openInv(d) ? '<button class="btn p" data-iv="pay"><span class="mi" style="font-size:16px">payments</span>Catat pembayaran</button>' : '');
+  $$('[data-x]', m).forEach(function (b) { b.onclick = function () { m.close(); }; });
+}
+function invClick(m, n, e) {
+  var t, cp = e.target.closest('[data-cp]'); if (cp) { copy(cp.dataset.cp); return; }
+  var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); m.close(); show(g.dataset.go); return; }
+  if ((t = e.target.closest('[data-ptab]'))) { m.tab = t.dataset.ptab; drawInvoice(m, n); return; }
+  if ((t = e.target.closest('[data-pdel]'))) { if (confirm('Hapus catatan pembayaran ini? Status invoice dihitung ulang.')) run(t, function () { return api('payHapus', { id: t.dataset.pdel }).then(function () { toast('Catatan pembayaran dihapus.'); return load().then(function () { drawInvoice(m, n); }); }); }); return; }
+  if (!(t = e.target.closest('[data-iv]'))) return;
+  var a = t.dataset.iv, d = findDoc(n);
+  if (a === 'pay') payModal(n, function () { drawInvoice(m, n); });
+  else if (a === 'link') run(t, function () { return api('docLink', { no: n }).then(function (r) { copy(r.link); warnCfg(); }); });
+  else if (a === 'send') { if (confirm('Kirim ' + n + ' ke email klien?')) run(t, function () { return api('docSend', { no: n }).then(function () { toast('Email terkirim.'); return load().then(function () { drawInvoice(m, n); }); }); }); }
+}
+function invChange(m, n, e) {
+  var c = e.target.closest('[data-mt]'); if (!c) return;
+  var ks = $$('[data-mt]', m).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.mt; });
+  run(c, function () { return api('docMetode', { no: n, metode: ks }).then(function () { var d = findDoc(n); if (d) d.metode = ks.join(','); drawInvoice(m, n); }); });
+}
+function warnCfg() { if (!CFG.API_URL) setTimeout(function () { toast('Perhatian: isi API_URL di web/config.js agar link ini bisa dibuka klien.', true); }, 600); }
+function payModal(n, cb) {
+  var d = findDoc(n); if (!d) return; var em = d.email || (d.kode && find(d.kode) ? find(d.kode).email : '');
+  var m = modal(mhead('Catat pembayaran', esc(d.no) + ' · ' + esc(d.klien) + ' · sisa ' + rp(sisaOf(d))) + '<div class="mb"><div class="g2">' + fl('Jumlah (Rp)', inp('y-j', sisaOf(d), 'type="number" min="1"')) + fl('Metode', sel('y-m', [['Transfer Bank', 'Transfer Bank'], ['Virtual Account', 'Virtual Account'], ['QRIS', 'QRIS'], ['Tunai', 'Tunai'], ['Lainnya', 'Lainnya']])) + '</div>' +
+    '<div class="g2">' + fl('Tanggal bayar', inp('y-t', today(), 'type="date"')) + fl('No. referensi', inp('y-r', '', 'maxlength="60" placeholder="mis. nomor transaksi"')) + '</div>' + fl('Catatan', inp('y-c', '', 'maxlength="200"')) +
+    '<label class="sw"><input type="checkbox" id="y-k"' + (em ? ' checked' : ' disabled') + '> Kirim bukti terima ke klien' + (em ? '' : ' (email klien belum ada)') + '</label></div><div class="mf"><button class="btn" data-x>Batal</button><button class="btn p" id="y-ok">Simpan pembayaran</button></div>');
+  $('#y-ok', m).onclick = function (e) {
+    run(e.target, function () {
+      return api('payCatat', { no: n, jumlah: $('#y-j', m).value, metode: $('#y-m', m).value, tanggal: $('#y-t', m).value, ref: $('#y-r', m).value, catatan: $('#y-c', m).value, kirim: $('#y-k', m).checked }).then(function (r) {
+        m.close(); toast(r.lunas ? 'Pembayaran dicatat — invoice LUNAS.' : 'Pembayaran dicatat.'); return load().then(function () { if (cb) cb(); });
+      });
+    });
+  };
 }
 
 /* ---------- notifikasi ---------- */
@@ -472,10 +627,140 @@ function notifModal() {
   m.addEventListener('click', function (e) { if (e.target.closest('[data-a]')) m.close(); });
 }
 
+/* ---------- pengaturan metode pembayaran ---------- */
+var BY = null;
+function qrStatus(p) {
+  p = String(p || '').trim(); if (!p) return '<span class="sub">Belum diisi.</span>';
+  var c = QRIS.check(p); return c.ok ? '<span class="bd ok">Valid</span> <span class="sub">' + esc(c.merchant || 'merchant') + (c.kota ? ' · ' + esc(c.kota) : '') + ' · QRIS ' + c.jenis + (c.jenis === 'dinamis' ? ' (nominal bawaan akan diganti per invoice)' : '') + '</span>' : '<span class="bd er">' + esc(c.error) + '</span>';
+}
+function renderBayar() {
+  var p = ST.bayar || {};
+  BY = { en: (p.enabled || []).slice(), transfer: (p.transfer || []).map(function (x) { return { bank: x.bank, no: x.no, an: x.an }; }), va: { nama: (p.va || {}).nama || '', prefix: (p.va || {}).prefix || '', an: (p.va || {}).an || '' }, qris: (p.qris || {}).payload || '', catatan: p.catatan || '' };
+  if (!BY.transfer.length) BY.transfer.push({ bank: '', no: '', an: '' });
+  drawBayar();
+}
+function collectBy() {
+  if (!$('#by-box') || !$('#by-q')) return;
+  BY.en = $$('[data-by]').filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.by; });
+  BY.transfer = $$('.bank-row').map(function (r) { return { bank: $('[data-f=bank]', r).value, no: $('[data-f=no]', r).value, an: $('[data-f=an]', r).value }; });
+  BY.va = { nama: $('#by-vn').value, prefix: $('#by-vp').value, an: $('#by-va').value }; BY.qris = $('#by-q').value; BY.catatan = $('#by-c').value;
+}
+function drawBayar() {
+  var on = function (k) { return BY.en.indexOf(k) >= 0 ? ' checked' : ''; };
+  $('#by-box').innerHTML =
+    (CFG.API_URL ? '' : '<div class="banner"><span class="mi">warning</span><span>Halaman pembayaran klien belum aktif: isi <b>API_URL</b> di <span class="mono">web/config.js</span> dengan URL /exec lalu push ke GitHub.</span></div>') +
+    '<div class="card bycard"><h3>Transfer Bank <label class="sw2"><input type="checkbox" data-by="transfer"' + on('transfer') + '> Aktif</label></h3><p class="hint">Rekening tujuan transfer manual. Maksimal 5 rekening.</p>' +
+    BY.transfer.map(function (t, i) { return '<div class="bank-row"><input class="in" data-f="bank" placeholder="Bank (mis. BCA)" value="' + esc(t.bank) + '" maxlength="40"><input class="in" data-f="no" placeholder="Nomor rekening" inputmode="numeric" value="' + esc(t.no) + '" maxlength="30"><input class="in" data-f="an" placeholder="Atas nama" value="' + esc(t.an) + '" maxlength="60"><button class="ib" data-bx="rm" data-i="' + i + '" title="Hapus rekening" aria-label="Hapus rekening"><span class="mi">delete</span></button></div>'; }).join('') +
+    (BY.transfer.length < 5 ? '<div style="margin-top:10px"><button class="btn sm" data-bx="add"><span class="mi" style="font-size:16px">add</span>Tambah rekening</button></div>' : '') + '</div>' +
+    '<div class="card bycard" style="margin-top:16px"><h3>Virtual Account <label class="sw2"><input type="checkbox" data-by="va"' + on('va') + '> Aktif</label></h3><p class="hint">Nomor VA dibuat otomatis untuk setiap invoice dari kode awal VA dari bank Anda.</p>' +
+    '<div class="g3">' + fl('Nama bank / penyedia', inp('by-vn', BY.va.nama, 'placeholder="BCA Virtual Account" maxlength="40"')) + fl('Kode awal VA (3–10 digit)', inp('by-vp', BY.va.prefix, 'inputmode="numeric" maxlength="10" placeholder="88012"')) + fl('Atas nama', inp('by-va', BY.va.an, 'maxlength="60"')) + '</div>' +
+    '<div class="info"><span class="mi">info</span><span>Nomor VA = kode awal + 2 digit tahun + 4 digit urut invoice. Contoh: <b class="mono" id="by-vx"></b> untuk INV-2026-0042. Pastikan bank Anda mengizinkan nomor VA bebas setelah kode awal; pembayaran dicocokkan manual lewat tombol “Catat pembayaran”.</span></div></div>' +
+    '<div class="card bycard" style="margin-top:16px"><h3>QRIS <label class="sw2"><input type="checkbox" data-by="qris"' + on('qris') + '> Aktif</label></h3><p class="hint">Tempel isi (payload) QRIS statis toko Anda, atau unggah gambar QRIS agar dibaca otomatis. Tiap invoice mendapat QR dengan nominal terisi.</p>' +
+    fl('Payload QRIS', '<textarea class="in" id="by-q" rows="4" spellcheck="false" placeholder="000201010211…" style="font-family:\'Red Hat Mono\',monospace;font-size:12px">' + esc(BY.qris) + '</textarea>') +
+    '<div class="row" style="margin-top:8px"><button class="btn sm" data-bx="up"><span class="mi" style="font-size:16px">upload</span>Unggah gambar QRIS</button><button class="btn sm" data-bx="test"><span class="mi" style="font-size:16px">qr_code_2</span>Lihat contoh QR Rp10.000</button><input type="file" id="by-f" accept="image/*" hidden></div><div id="by-qs" style="margin-top:8px">' + qrStatus(BY.qris) + '</div></div>' +
+    '<div class="card bycard" style="margin-top:16px"><h3>Catatan pembayaran</h3><p class="hint">Tampil di halaman pembayaran klien (mis. jam konfirmasi, kebijakan).</p><textarea class="in" id="by-c" rows="2" maxlength="300">' + esc(BY.catatan) + '</textarea></div>' +
+    '<div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn p" data-bx="save"><span class="mi">save</span>Simpan metode pembayaran</button></div>';
+  var upd = function () { var x = $('#by-vx'); if (x) x.textContent = ($('#by-vp').value.trim() || '88012') + '26' + '0042'; }; $('#by-vp').oninput = upd; upd();
+  $('#by-q').oninput = function () { $('#by-qs').innerHTML = qrStatus(this.value); };
+  $('#by-f').onchange = function (e) { var f = e.target.files[0]; if (f) decodeQr(f); e.target.value = ''; };
+}
+function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('Gagal memuat pembaca QR.')); }; document.head.appendChild(s); }); }
+function decodeQr(file) {
+  var img = new Image(), url = URL.createObjectURL(file);
+  var fail = function (msg) { toast(msg || 'QR tidak terbaca. Tempel payload QRIS secara manual.', true); };
+  img.onerror = function () { URL.revokeObjectURL(url); fail('File bukan gambar yang valid.'); };
+  img.onload = function () {
+    var s = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    var data = cx.getImageData(0, 0, c.width, c.height);
+    (window.jsQR ? Promise.resolve() : loadScript('vendor/jsqr.js')).then(function () {
+      var r = window.jsQR(data.data, data.width, data.height, { inversionAttempts: 'attemptBoth' });
+      if (!r || !r.data) return fail();
+      $('#by-q').value = r.data; $('#by-qs').innerHTML = qrStatus(r.data); toast(QRIS.check(r.data).ok ? 'QRIS terbaca.' : 'QR terbaca, tetapi bukan payload QRIS yang valid.', !QRIS.check(r.data).ok);
+    }).catch(function (e) { fail(e.message); });
+  };
+  img.src = url;
+}
+function bayarAct(a, btn) {
+  collectBy();
+  if (a === 'add') { BY.transfer.push({ bank: '', no: '', an: '' }); drawBayar(); }
+  else if (a === 'rm') { BY.transfer.splice(Number(btn.dataset.i), 1); if (!BY.transfer.length) BY.transfer.push({ bank: '', no: '', an: '' }); drawBayar(); }
+  else if (a === 'up') $('#by-f').click();
+  else if (a === 'test') {
+    var c = QRIS.check(BY.qris); if (!c.ok) return toast(c.error, true);
+    var m = modal(mhead('Contoh QR Rp10.000', 'Hanya contoh, jangan dibayar.') + '<div class="mb"><div class="qrbox">' + QRIS.svg(QRIS.dynamic(BY.qris, 10000)) + '</div><div class="sub" style="text-align:center;margin-top:8px">' + esc(c.merchant) + (c.kota ? ' · ' + esc(c.kota) : '') + '</div></div><div class="mf"><button class="btn" data-x>Tutup</button></div>');
+  }
+  else if (a === 'save') run(btn, function () { return api('bayarSave', { metode: BY.en, transfer: BY.transfer, va: BY.va, qris: BY.qris, catatan: BY.catatan }).then(function () { toast('Metode pembayaran disimpan.'); return load(); }); });
+}
+
+/* ---------- hapus ---------- */
+function deleteLic(k, btn, m) {
+  var x = find(k); if (!x) return;
+  var warn = x.jml_instalasi ? '\n\nLisensi ini terpasang di ' + x.jml_instalasi + ' instalasi. Aplikasi klien akan menganggap kodenya tidak dikenal dan masuk mode baca saja.' : '';
+  if (!confirm('Hapus lisensi ' + x.klien + ' (' + x.kode + ') secara permanen?' + warn + '\n\nTindakan ini tidak bisa dibatalkan.')) return;
+  run(btn, function () { return api('hapus', { kode: k }).then(function () { if (m) m.close(); toast('Lisensi ' + x.klien + ' dihapus.'); return load(); }); });
+}
+function deleteDoc(n, btn) {
+  var d = findDoc(n); if (!d) return;
+  if (!confirm('Hapus ' + d.tipe.toLowerCase() + ' ' + d.no + ' untuk ' + d.klien + '?\n\nTindakan ini tidak bisa dibatalkan.')) return;
+  run(btn, function () { return api('docHapus', { no: n }).then(function () { toast('Dokumen ' + n + ' dihapus.'); return load(); }); });
+}
+function deletePaket(i, btn) {
+  var p = ST.paket[i]; if (!p) return; var used = paketUse(p.nama, true);
+  if (used) return toast('Paket ' + p.nama + ' dipakai ' + used + ' lisensi. Pindahkan lisensinya ke paket lain dulu.', true);
+  if (!confirm('Hapus paket ' + p.nama + '?\n\nTindakan ini tidak bisa dibatalkan.')) return;
+  run(btn, function () { return api('paketSave', { items: ST.paket.filter(function (_, j) { return j !== i; }) }).then(function () { toast('Paket ' + p.nama + ' dihapus.'); return load(); }); });
+}
+
+/* ---------- template email ---------- */
+var TP = null, TD = {}, TTD = '', TK = 'kode', LF = null;
+function renderEmail() {
+  if (TP) return drawEmail();
+  $('#em-box').innerHTML = '<div class="empty">Memuat template…</div>';
+  return api('tplGet').then(function (r) {
+    TP = r; TD = {}; r.order.forEach(function (k) { var t = r.templates[k]; TD[k] = { s: t.subjek || t.d_subjek, i: t.isi || t.d_isi }; });
+    TTD = r.ttd || r.d_ttd; if (!r.templates[TK]) TK = r.order[0]; drawEmail();
+  }).catch(function (e) { $('#em-box').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; });
+}
+function drawEmail() {
+  var t = TP.templates[TK], d = TD[TK];
+  $('#em-box').innerHTML = '<div class="seg" id="em-seg">' + TP.order.map(function (k) { return '<button data-tk="' + k + '" class="' + (k === TK ? 'on' : '') + '">' + esc(TP.templates[k].label) + '</button>'; }).join('') + '</div>' +
+    '<div class="em-info">' + esc(t.info) + '</div>' + fl('Subjek', inp('em-s', d.s, 'maxlength="150"')) +
+    fl('Isi email', '<textarea class="in" id="em-i" rows="12" maxlength="3000">' + esc(d.i) + '</textarea>') +
+    '<div class="sub" style="margin-top:8px">Klik variabel untuk menyisipkannya di posisi kursor:</div><div class="vchips" id="em-v">' +
+    t.vars.map(function (v) { return '<button type="button" class="vc" data-vv="' + v[0] + '" title="' + esc(v[1]) + '">{' + v[0] + '}</button>'; }).join('') + '</div>' +
+    '<div class="fl"><span>Tanda tangan (variabel {ttd}, dipakai semua template) <button type="button" class="btn sm" id="em-rt" style="margin-left:8px">Bawaan</button></span><textarea class="in" id="em-t" rows="4" maxlength="600">' + esc(TTD) + '</textarea></div>' +
+    '<div class="row" style="margin-top:20px;justify-content:space-between"><button class="btn" id="em-rs"><span class="mi">restart_alt</span>Kembalikan ke bawaan</button><div class="row"><button class="btn" id="em-pv"><span class="mi">visibility</span>Pratinjau</button><button class="btn" id="em-ts"><span class="mi">send</span>Kirim email uji</button><button class="btn p" id="em-ok"><span class="mi">save</span>Simpan</button></div></div>';
+  var s = $('#em-s'), i = $('#em-i'), tt = $('#em-t');
+  s.oninput = function () { TD[TK].s = s.value; }; i.oninput = function () { TD[TK].i = i.value; }; tt.oninput = function () { TTD = tt.value; };
+  s.onfocus = function () { LF = s; }; i.onfocus = function () { LF = i; }; tt.onfocus = function () { LF = tt; }; LF = i;
+  $$('#em-seg button').forEach(function (b) { b.onclick = function () { TK = b.dataset.tk; drawEmail(); }; });
+  $$('.vc').forEach(function (b) {
+    b.onmousedown = function (e) { e.preventDefault(); };
+    b.onclick = function () {
+      var f = LF || i, a = f.selectionStart == null ? f.value.length : f.selectionStart, z = f.selectionEnd == null ? a : f.selectionEnd, ins = '{' + b.dataset.vv + '}';
+      f.value = f.value.slice(0, a) + ins + f.value.slice(z); f.focus(); f.setSelectionRange(a + ins.length, a + ins.length); f.dispatchEvent(new Event('input'));
+    };
+  });
+  $('#em-rt').onclick = function () { TTD = TP.d_ttd; tt.value = TTD; };
+  $('#em-rs').onclick = function () { if (confirm('Kembalikan template “' + t.label + '” ke teks bawaan?')) { TD[TK] = { s: t.d_subjek, i: t.d_isi }; drawEmail(); } };
+  $('#em-pv').onclick = function (e) { run(e.target, function () { return api('tplPreview', { key: TK, subjek: TD[TK].s, isi: TD[TK].i, ttd: TTD }).then(function (r) { var m = modal(mhead('Pratinjau email', 'Memakai data contoh') + '<div class="mb"><div class="sub">Kepada: ' + esc(r.kepada) + '</div><div class="sub" style="margin-top:6px">Subjek</div><b>' + esc(r.subjek) + '</b><div class="pre">' + esc(r.isi) + '</div></div><div class="mf"><button class="btn" data-x>Tutup</button></div>'); }); }); };
+  $('#em-ts').onclick = function () {
+    var m = modal(mhead('Kirim email uji', 'Dikirim dengan data contoh, subjek diawali [UJI].') + '<div class="mb">' + fl('Kirim ke', inp('em-to', B.email || '', 'type="email" placeholder="email@anda.com"')) + '</div><div class="mf"><button class="btn" data-x>Batal</button><button class="btn p" id="em-go">Kirim</button></div>');
+    $('#em-go', m).onclick = function (e) { run(e.target, function () { return api('tplTest', { key: TK, to: $('#em-to', m).value, subjek: TD[TK].s, isi: TD[TK].i, ttd: TTD }).then(function () { m.close(); toast('Email uji dikirim ke ' + $('#em-to', m).value + '.'); }); }); };
+  };
+  $('#em-ok').onclick = function (e) {
+    run(e.target, function () {
+      var items = {}; TP.order.forEach(function (k) { var x = TP.templates[k]; items[k] = { subjek: TD[k].s === x.d_subjek ? '' : TD[k].s, isi: TD[k].i === x.d_isi ? '' : TD[k].i }; });
+      return api('tplSave', { items: items, ttd: TTD === TP.d_ttd ? '' : TTD }).then(function () { toast('Template email disimpan.'); TP = null; return renderEmail(); });
+    });
+  };
+}
+
 /* ---------- event ---------- */
 function init() {
   applyBrand();
-  ['storage', 'log', 'aktivitas', 'profil'].forEach(function (v) { var p = $('#p-' + v); var b = document.createElement('button'); b.className = 'btn sm m-only'; b.dataset.go = 'more'; b.innerHTML = '<span class="mi" style="font-size:16px">arrow_back</span>Lainnya'; p.insertBefore(b, p.firstChild); });
+  ['storage', 'log', 'aktivitas', 'profil', 'email', 'bayar'].forEach(function (v) { var p = $('#p-' + v); var b = document.createElement('button'); b.className = 'btn sm m-only'; b.dataset.go = 'more'; b.innerHTML = '<span class="mi" style="font-size:16px">arrow_back</span>Lainnya'; p.insertBefore(b, p.firstChild); });
   $('#lg-go').onclick = doLogin; $('#pw').onkeydown = function (e) { if (e.key === 'Enter') doLogin(); };
   $('#pw-eye').onclick = function () { var p = $('#pw'), s = p.type === 'password'; p.type = s ? 'text' : 'password'; this.firstChild.textContent = s ? 'visibility_off' : 'visibility'; };
   $$('.js-theme').forEach(function (b) { b.onclick = function () { setTheme(!document.documentElement.classList.contains('dark')); }; });
@@ -491,15 +776,24 @@ function init() {
   $('#x-lic').onclick = function () { csv('lisensi', ['Kode', 'Klien', 'PIC', 'Telepon', 'Email', 'Paket', 'Tipe', 'Maks karyawan', 'Harga awal', 'Harga deal', 'Perpanjangan/maint', 'Berlaku sampai', 'Kondisi', 'Instalasi', 'Cek terakhir', 'Versi'], filt().map(function (x) { return [x.kode, x.klien, x.pic, x.telepon, x.email, x.paket, x.tipe, x.maks_karyawan, x.harga_awal, x.harga_deal, x.harga_lanjut, x.berlaku_sampai || 'Selamanya', x.kondisi, x.jml_instalasi + '/' + x.maks_instalasi, x.cek_terakhir, x.versi]; })); };
   $$('#dseg button').forEach(function (b) { b.onclick = function () { DF = b.dataset.df; renderBilling(); }; });
   $('#d-quo').onclick = function () { docForm({ tipe: 'Penawaran' }); }; $('#d-inv').onclick = function () { docForm({ tipe: 'Invoice' }); };
+  $('#st-guide').onclick = driveGuide; window.addEventListener('hashchange', route);
   $('#pk-add').onclick = function () { editPaket(null); }; $('#x-log').onclick = exportLog;
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); show(g.dataset.go); return; }
-    var a = e.target.closest('[data-a]'); if (!a) return; var k = a.dataset.k, n = a.dataset.n, t = a.dataset.a;
-    if (t === 'copy') copy(k); else if (t === 'dt') detail(k); else if (t === 'inv') docForm({ tipe: 'Invoice', kode: k }); else if (t === 'quo') docForm({ tipe: 'Penawaran', kode: k });
+    var sf = e.target.closest('[data-sf]'); if (sf) { setFilter(sf.dataset.sf); return; }
+    var bf = e.target.closest('[data-bf]'); if (bf) { DF = bf.dataset.bf; renderBilling(); return; }
+    var bx = e.target.closest('[data-bx]'); if (bx) { bayarAct(bx.dataset.bx, bx); return; }
+    var dx = e.target.closest('[data-dx]'); if (dx) { if (dx.dataset.dx === 'doc') docView(dx.dataset.n); else detailAct(dx.dataset.dx, dx); return; }
+    var a = e.target.closest('[data-a]');
+    if (!a) { var rw = e.target.closest('tr[data-k], .lc[data-k]'); if (rw) { openDetail(rw.dataset.k); return; } var rd = e.target.closest('tr[data-n], .lc[data-n]'); if (rd) docView(rd.dataset.n); return; }
+    var k = a.dataset.k, n = a.dataset.n, t = a.dataset.a;
+    if (t === 'copy') copy(k); else if (t === 'dt') openDetail(k); else if (t === 'inv') docForm({ tipe: 'Invoice', kode: k }); else if (t === 'quo') docForm({ tipe: 'Penawaran', kode: k });
     else if (t === 'rem') remind(k, a); else if (t === 'ren') renewal(k); else if (t === 'cv') convertTrial(k); else if (t === 'react') reactivate(k, a);
+    else if (t === 'del') deleteLic(k, a); else if (t === 'ddel') deleteDoc(n, a); else if (t === 'pk-del') deletePaket(Number(a.dataset.i), a);
     else if (t === 'dv') docView(n); else if (t === 'pk-edit') editPaket(Number(a.dataset.i));
     else if (t === 'd2i') run(a, function () { return api('docToInvoice', { no: n }).then(function (r) { toast('Invoice ' + r.no + ' dibuat.'); return load().then(function () { docView(r.no); }); }); });
-    else if (t === 'dsend') { var d = findDoc(n); if (confirm('Kirim reminder ' + n + ' ke ' + (d && d.email ? d.email : 'email klien') + '?')) run(a, function () { return api('docSend', { no: n }).then(function () { toast('Reminder dikirim.'); return load(); }); }); }
+    else if (t === 'dsend') { var d = findDoc(n); if (d && confirm('Kirim ' + (d.tipe === 'Penawaran' ? 'penawaran ' : dv(d).k === 'reminder' ? 'reminder ' : 'invoice ') + n + ' ke ' + (d.email || 'email klien') + '?')) run(a, function () { return api('docSend', { no: n }).then(function () { toast('Email terkirim.'); return load(); }); }); }
+    else if (t === 'dpay') payModal(n); else if (t === 'dlink') run(a, function () { return api('docLink', { no: n }).then(function (r) { copy(r.link); warnCfg(); }); });
     else if (t === 'dren') { var d2 = findDoc(n); if (d2 && d2.kode) renewal(d2.kode); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var s = $$('.scrim'); if (s.length) s[s.length - 1].remove(); } });

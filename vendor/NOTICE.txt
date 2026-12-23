@@ -1,0 +1,3 @@
+Pustaka pihak ketiga (disalin apa adanya, dijalankan lokal tanpa CDN):
+- qrcode-generator 2.0.4 — Kazuhiko Arase, lisensi MIT — pembuat QR code.
+- jsQR 1.4.0 — Cosmo Wolfe, lisensi Apache-2.0 — pembaca QR dari gambar (dimuat hanya saat mengunggah gambar QRIS).

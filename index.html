@@ -12,7 +12,7 @@
 <div id="login" class="login">
   <div class="lg-top"><span class="lg-adm">Admin Console</span><button class="ib js-theme" title="Ubah mode tampilan" aria-label="Ubah mode tampilan"><span class="mi">dark_mode</span></button></div>
   <main class="lg-main"><div class="lg-wrap">
-    <div class="lg-brand"><div class="logo xl js-logo"></div><div class="lg-pt js-pt"></div><h1>Next One License Server</h1></div>
+    <div class="lg-brand"><div class="js-mark" data-size="xl"></div><div class="lg-pt js-pt"></div><h1>Next One License Server</h1></div>
     <div class="card lg-card">
       <div id="lg-err" class="alert" hidden><span class="mi">error</span><span id="lg-errt">Password salah.</span></div>
       <label class="fl" id="srv-wrap" hidden><span>URL server (Apps Script)</span><input class="in" id="srv" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
@@ -31,7 +31,7 @@
 <div id="app" hidden>
   <header class="hdr">
     <div class="wrap hrow">
-      <div class="brand"><div class="logo js-logo"></div>
+      <div class="brand"><div class="js-mark"></div>
         <div class="bt"><span class="m-only bsm">Next One</span><span class="js-pt btitle"></span><span class="d-only sep">·</span><span class="d-only bsub">Next One License Server</span></div></div>
       <div class="hact">
         <button class="ib d-only" id="b-copy" title="Salin endpoint" aria-label="Salin endpoint"><span class="mi" id="b-copyi">link</span></button>
@@ -44,12 +44,14 @@
       </div>
     </div>
     <div class="wrap d-only"><div class="tabs" role="tablist" aria-label="Modul konsol lisensi">
-      <button class="tab" role="tab" data-v="lisensi"><span class="mi">key</span>Lisensi<span class="cnt" id="n-lic">0</span></button>
-      <button class="tab" role="tab" data-v="billing"><span class="mi">request_quote</span>Penawaran &amp; Invoice<span class="cnt wn" id="n-bill" hidden>0</span></button>
+      <button class="tab" role="tab" data-v="lisensi"><span class="mi">key</span>Lisensi</button>
+      <button class="tab" role="tab" data-v="billing"><span class="mi">request_quote</span>Billing<span class="cnt wn" id="n-bill" hidden>0</span></button>
+      <button class="tab" role="tab" data-v="bayar"><span class="mi">account_balance_wallet</span>Metode Bayar</button>
       <button class="tab" role="tab" data-v="paket"><span class="mi">inventory_2</span>Paket</button>
       <button class="tab" role="tab" data-v="storage"><span class="mi">hard_drive</span>Storage Drive</button>
       <button class="tab" role="tab" data-v="log"><span class="mi">fact_check</span>Log Validasi</button>
       <button class="tab" role="tab" data-v="aktivitas"><span class="mi">history</span>Aktivitas</button>
+      <button class="tab" role="tab" data-v="email"><span class="mi">mail</span>Template Email</button>
       <button class="tab" role="tab" data-v="profil"><span class="mi">business</span>Profil Perusahaan</button>
     </div></div>
   </header>
@@ -59,11 +61,11 @@
 
     <section id="p-lisensi" class="panel">
       <div class="stats">
-        <div class="card stat"><div class="sl">Total Klien<span class="mi">groups</span></div><b id="s-tot">0</b></div>
-        <div class="card stat"><div class="sl">Aktif<span class="mi ok">verified</span></div><b id="s-akt">0</b></div>
-        <div class="card stat"><div class="sl"><span class="d-only">Segera Berakhir</span><span class="m-only">≤ 7 Hari</span><span class="mi wn">schedule</span></div><b id="s-seg">0</b></div>
-        <div class="card stat d-only"><div class="sl">Kedaluwarsa<span class="mi er">event_busy</span></div><b id="s-exp">0</b></div>
-        <div class="card stat"><div class="sl">MRR<span class="mi">payments</span></div><b id="s-mrr">Rp0</b></div>
+        <button type="button" class="card stat" data-sf="semua" title="Tampilkan semua klien"><span class="sl">Total Klien<span class="mi">groups</span></span><b id="s-tot">0</b></button>
+        <button type="button" class="card stat" data-sf="aktif" title="Tampilkan lisensi yang sedang berlaku"><span class="sl">Aktif<span class="mi ok">verified</span></span><b id="s-akt">0</b></button>
+        <button type="button" class="card stat" data-sf="seg" title="Tampilkan yang berakhir ≤7 hari"><span class="sl"><span class="d-only">Segera Berakhir</span><span class="m-only">≤ 7 Hari</span><span class="mi wn">schedule</span></span><b id="s-seg">0</b></button>
+        <button type="button" class="card stat d-only" data-sf="kedaluwarsa" title="Tampilkan lisensi kedaluwarsa"><span class="sl">Kedaluwarsa<span class="mi er">event_busy</span></span><b id="s-exp">0</b></button>
+        <button type="button" class="card stat" data-sf="mrr" title="Tampilkan klien yang menyumbang MRR"><span class="sl">MRR<span class="mi">payments</span></span><b id="s-mrr">Rp0</b></button>
       </div>
       <div class="card tcard">
         <div class="toolbar">
@@ -81,9 +83,20 @@
     </section>
 
     <section id="p-billing" class="panel" hidden>
-      <div class="phead"><div class="seg" id="dseg"><button data-df="semua">Semua</button><button data-df="penawaran">Penawaran</button><button data-df="invoice">Invoice</button><button data-df="reminder">Reminder &amp; Renewal</button></div>
-        <div class="row"><button class="btn" id="d-quo"><span class="mi">add</span>Buat Penawaran</button><button class="btn p" id="d-inv"><span class="mi">receipt</span>Buat Invoice</button></div></div>
-      <div class="card tcard"><div class="tw d-only"><table><thead><tr><th>Dokumen &amp; Klien</th><th>Skema</th><th class="r">Harga Awal</th><th class="r">Harga Deal</th><th>Perpanjangan / Beli</th><th>Status</th><th class="r">Aksi</th></tr></thead><tbody id="doc-body"></tbody></table></div><div class="m-only cards" id="doc-cards"></div></div>
+      <div class="stats s4">
+        <button type="button" class="card stat" data-bf="belum" title="Tampilkan invoice yang belum lunas"><span class="sl">Belum Dibayar<span class="mi wn">pending_actions</span></span><b id="b-belum">Rp0</b><small id="b-belum-n"></small></button>
+        <button type="button" class="card stat" data-bf="telat" title="Tampilkan invoice yang lewat jatuh tempo"><span class="sl">Lewat Jatuh Tempo<span class="mi er">event_busy</span></span><b id="b-telat">Rp0</b><small id="b-telat-n"></small></button>
+        <button type="button" class="card stat" data-bf="bulan" title="Tampilkan invoice yang dibayar bulan ini"><span class="sl">Dibayar Bulan Ini<span class="mi ok">paid</span></span><b id="b-bulan">Rp0</b><small id="b-bulan-n"></small></button>
+        <button type="button" class="card stat" data-bf="penawaran" title="Tampilkan penawaran"><span class="sl">Penawaran Berjalan<span class="mi">request_quote</span></span><b id="b-pen">0</b><small>Draft &amp; terkirim</small></button>
+      </div>
+      <div class="phead"><div class="seg" id="dseg"><button data-df="semua">Semua</button><button data-df="penawaran">Penawaran</button><button data-df="invoice">Invoice</button><button data-df="belum">Belum Lunas</button><button data-df="telat">Jatuh Tempo</button><button data-df="lunas">Lunas</button></div>
+        <div class="row"><button class="btn d-only" data-go="bayar"><span class="mi">account_balance_wallet</span>Metode Pembayaran</button><button class="btn" id="d-quo"><span class="mi">add</span>Penawaran</button><button class="btn p" id="d-inv"><span class="mi">receipt</span>Invoice</button></div></div>
+      <div class="card tcard"><div class="tw d-only"><table><thead><tr><th>Dokumen &amp; Klien</th><th>Skema</th><th class="r">Total</th><th>Pembayaran</th><th>Jatuh Tempo</th><th>Status</th><th class="r">Aksi</th></tr></thead><tbody id="doc-body"></tbody></table></div><div class="m-only cards" id="doc-cards"></div></div>
+    </section>
+
+    <section id="p-bayar" class="panel" hidden>
+      <div class="phead"><div><h2>Metode Pembayaran</h2><div class="sub">Atur cara klien membayar invoice: transfer bank, virtual account, atau QRIS. Muncul di email, di lembar invoice, dan di halaman pembayaran klien.</div></div></div>
+      <div id="by-box"></div>
     </section>
 
     <section id="p-paket" class="panel" hidden>
@@ -92,7 +105,7 @@
     </section>
 
     <section id="p-storage" class="panel" hidden>
-      <div class="phead"><div><h2>Storage Drive Klien</h2><div class="sub">Urut dari penggunaan tertinggi</div></div></div>
+      <div class="phead"><div><h2>Storage Drive Klien</h2><div class="sub">Pemakaian Google Drive tiap klien, urut dari yang paling penuh.</div></div><button class="btn" id="st-guide"><span class="mi">link</span>Panduan koneksi</button></div>
       <div class="stats s3" id="st-stats"></div>
       <div class="card tcard"><div class="tw"><table><thead><tr><th>Klien &amp; ID Drive</th><th>Penggunaan</th><th>Terakhir Akses</th><th>Status</th></tr></thead><tbody id="st-body"></tbody></table></div></div>
     </section>
@@ -107,10 +120,17 @@
       <div class="card tcard"><div class="tw"><table><thead><tr><th>Waktu</th><th>Aksi</th><th>Kode</th><th>Perubahan Nilai</th><th>Sumber</th></tr></thead><tbody id="akt-body"><tr><td colspan="5" class="empty">Memuat riwayat…</td></tr></tbody></table></div></div>
     </section>
 
+    <section id="p-email" class="panel" hidden>
+      <div class="phead"><div><h2>Template Email</h2><div class="sub">Atur isi email otomatis ke klien. Sisipkan variabel seperti {klien} atau {kode}; kosongkan kolom untuk memakai teks bawaan.</div></div></div>
+      <div class="card pf wide"><div id="em-box"></div></div>
+    </section>
+
     <section id="p-profil" class="panel" hidden>
       <div class="phead"><div><h2>Profil Perusahaan</h2><div class="sub">Tampil di header, halaman login, footer, email ke klien, dan pesan lisensi kedaluwarsa.</div></div></div>
       <div class="card pf"><div id="pf-box"></div></div>
     </section>
+
+    <section id="p-detail" class="panel" hidden><div id="dt-box"></div></section>
 
     <section id="p-more" class="panel" hidden><div id="more-box"></div></section>
   </main>
@@ -119,13 +139,15 @@
 
   <nav class="bnav m-only" aria-label="Navigasi utama">
     <button data-v="lisensi"><span class="mi">key</span>Lisensi</button>
-    <button data-v="billing"><span class="mi">request_quote</span>Penawaran</button>
+    <button data-v="billing"><span class="mi">request_quote</span>Billing</button>
     <button data-v="paket"><span class="mi">inventory_2</span>Paket</button>
     <button data-v="more"><span class="mi">tune</span>Lainnya</button>
   </nav>
 </div>
 
 <div id="mroot"></div><div id="troot"></div>
+<script src="vendor/qrcode.js"></script>
+<script src="qris.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body></html>
