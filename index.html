@@ -136,6 +136,22 @@ a.btn{text-decoration:none}
 /* tombol ikon di kepala halaman klien */
 .ib.hib{width:42px;height:42px;border-radius:12px;text-decoration:none}.ib.hib .mi{font-size:21px}.ib.hib.p{background:var(--pc);border-color:var(--pc);color:var(--onpc)}.ib.hib.p:hover{background:var(--pri);color:#fff}.dark .ib.hib.p:hover{background:var(--pc);color:var(--onpc);opacity:.9}
 
+/* login: ingat sandi */
+.ingat{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:13px;cursor:pointer;flex-wrap:wrap}.ingat input{width:18px;height:18px;accent-color:var(--pc)}
+/* menu dropdown header */
+.hact{position:relative}.hmenu{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--sl);border:1px solid var(--olv);border-radius:12px;box-shadow:var(--sh);padding:6px;z-index:50;display:flex;flex-direction:column}
+.hmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--on);padding:10px 12px;border-radius:8px;font:500 14px/20px 'Instrument Sans',sans-serif;cursor:pointer;text-align:left}.hmenu button:hover{background:var(--s1)}.hmenu .mi{color:var(--ov)}.hmenu .cnt{margin-left:auto}.hmenu .danger,.hmenu .danger .mi{color:var(--er)}.hmenu hr{border:0;height:1px;background:var(--s3);width:100%;margin:4px 0}
+#menu-dot{min-width:10px;height:10px;padding:0;top:-3px;right:-3px}
+/* terakhir akses */
+.akses{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}.akses i{width:8px;height:8px;border-radius:50%;background:currentColor}.akses.ok{color:var(--ok)}.akses.wn{color:var(--wn)}.akses.er{color:var(--er)}
+/* terkunci (abu, garis putus) vs mode edit (garis kuning) */
+.lkhead{display:flex;justify-content:flex-end;margin-bottom:10px}.lkbar{display:inline-flex;align-items:center;gap:8px}.lkbar .bd .mi{font-size:14px}
+.ib.edit{border-color:var(--pc);background:var(--pc);color:var(--onpc)}.ib.edit:hover{background:var(--pri);color:#fff}.dark .ib.edit:hover{background:var(--pc);color:var(--onpc);opacity:.9}
+.locked .in{background:var(--s3);color:var(--ov);border-style:dashed;cursor:not-allowed;-webkit-text-fill-color:var(--ov);opacity:1}
+.locked input[type=checkbox],.locked input[type=radio]{cursor:not-allowed;filter:grayscale(1);opacity:.6}.locked .sw2,.locked .sw,.locked .chk{cursor:not-allowed;color:var(--ov)}
+.locked button:disabled{opacity:.45;cursor:not-allowed}
+.card.editing,.dpane.editing>.card{border-color:var(--wn)}.editing .in:not(:disabled){background:var(--sl);border-color:var(--wn)}.editing .in:focus{outline-color:var(--wn)}
+
 </style>
 </head><body>
 
@@ -143,13 +159,14 @@ a.btn{text-decoration:none}
 <div id="login" class="login">
   <div class="lg-top"><span class="lg-adm">Admin Console</span><button class="ib js-theme" title="Ubah mode tampilan" aria-label="Ubah mode tampilan"><span class="mi">dark_mode</span></button></div>
   <main class="lg-main"><div class="lg-wrap">
-    <div class="lg-brand"><div class="js-mark" data-size="xl"></div><div class="lg-pt js-pt"></div><h1>Next One License Server</h1></div>
+    <div class="lg-brand"><div class="js-mark" data-size="xl"></div><h1>License Server</h1></div>
     <div class="card lg-card">
       <div id="lg-err" class="alert" hidden><span class="mi">error</span><span id="lg-errt">Password salah.</span></div>
       <label class="fl" id="srv-wrap" hidden><span>URL server (Apps Script)</span><input class="in" id="srv" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
       <label class="fl"><span>Password</span>
-        <div class="pw"><span class="mi lead">lock</span><input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Masukkan password admin"><button class="ib sm" id="pw-eye" type="button" aria-label="Tampilkan password"><span class="mi">visibility</span></button></div>
+        <div class="pw"><span class="mi lead">lock</span><input type="text" name="username" autocomplete="username" value="admin" hidden><input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Masukkan password admin"><button class="ib sm" id="pw-eye" type="button" aria-label="Tampilkan password"><span class="mi">visibility</span></button></div>
       </label>
+      <label class="ingat"><input type="checkbox" id="lg-ingat"> Ingat sandi <span class="sub">(30 hari di perangkat ini)</span></label>
       <button class="btn p wide" id="lg-go" type="button"><span class="mi">login</span>Masuk</button>
       <div class="lg-srv"><a href="#" id="srv-ch">Ubah server</a><span id="srv-st"></span></div>
     </div>
@@ -163,15 +180,19 @@ a.btn{text-decoration:none}
   <header class="hdr">
     <div class="wrap hrow">
       <div class="brand"><button type="button" class="js-mark" data-go="lisensi" title="Ke daftar klien" aria-label="Ke daftar klien"></button>
-        <div class="bt"><span class="m-only bsm">Next One</span><span class="js-pt btitle"></span><span class="d-only sep">·</span><span class="d-only bsub">Next One License Server</span></div></div>
+        <div class="bt"><span class="m-only bsm">Next One</span><span class="js-pt btitle"></span><span class="d-only sep">·</span><span class="d-only bsub">License Server</span></div></div>
       <div class="hact">
-        <button class="ib d-only" id="b-copy" title="Salin endpoint" aria-label="Salin endpoint"><span class="mi" id="b-copyi">link</span></button>
-        <button class="ib js-theme" title="Ubah mode tampilan" aria-label="Ubah mode tampilan"><span class="mi">dark_mode</span></button>
-        <button class="ib" id="b-install" hidden title="Pasang aplikasi" aria-label="Pasang aplikasi"><span class="mi">install_desktop</span></button>
-        <button class="ib rel" id="b-notif" title="Notifikasi trial &amp; kontrak" aria-label="Notifikasi"><span class="mi">notifications</span><span class="dot" id="b-nc" hidden>0</span></button>
-        <button class="ib d-only" id="b-prof" title="Profil perusahaan" aria-label="Profil perusahaan"><span class="mi">business</span></button>
         <button class="btn p" id="b-new"><span class="mi">add</span>Lisensi</button>
-        <button class="ib d-only danger" id="b-out" title="Keluar" aria-label="Keluar"><span class="mi">logout</span></button>
+        <button class="ib rel" id="b-menu" title="Menu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span class="mi">more_vert</span><span class="dot" id="menu-dot" hidden></span></button>
+        <div class="hmenu" id="hmenu" hidden>
+          <button id="b-notif"><span class="mi">notifications</span>Notifikasi<span class="cnt wn" id="b-nc" hidden>0</span></button>
+          <button id="b-copy"><span class="mi" id="b-copyi">link</span>Salin URL server</button>
+          <button class="js-theme"><span class="mi">dark_mode</span>Ganti mode terang / gelap</button>
+          <button id="b-prof"><span class="mi">business</span>Profil perusahaan</button>
+          <button id="b-install" hidden><span class="mi">install_desktop</span>Pasang aplikasi</button>
+          <hr>
+          <button id="b-out" class="danger"><span class="mi">logout</span>Keluar</button>
+        </div>
       </div>
     </div>
     <div class="wrap d-only"><div class="tabs" role="tablist" aria-label="Modul konsol lisensi">
@@ -207,7 +228,7 @@ a.btn{text-decoration:none}
           <select class="in tsel" id="ty"><option value="semua">Semua Tipe</option><option>Langganan</option><option>Beli License</option><option>Trial</option></select>
           <button class="btn d-only" id="x-lic"><span class="mi">download</span>Ekspor CSV</button>
         </div>
-        <div class="tw d-only"><table><thead><tr><th>Klien</th><th>Kode</th><th>Paket</th><th>Harga</th><th>Status</th><th class="r">Aksi</th></tr></thead><tbody id="lic-body"></tbody></table></div>
+        <div class="tw d-only"><table><thead><tr><th>Klien</th><th>Kode</th><th>Paket</th><th>Harga</th><th>Status</th><th>Terakhir Akses</th><th class="r">Aksi</th></tr></thead><tbody id="lic-body"></tbody></table></div>
         <div class="m-only cards" id="lic-cards"></div>
         <div class="pager"><span id="pg-sum"></span><div class="row"><select class="in" id="per"><option>25</option><option>50</option><option>100</option></select><button class="ib" id="pg-prev" aria-label="Sebelumnya"><span class="mi">chevron_left</span></button><button class="ib" id="pg-next" aria-label="Berikutnya"><span class="mi">chevron_right</span></button></div></div>
       </div>
@@ -2631,7 +2652,7 @@ function ago(s) {
   var m = Math.max(0, Math.round((Date.now() - t) / 60000));
   if (m < 1) return 'baru saja'; if (m < 60) return m + ' mnt lalu'; if (m < 1440) return Math.round(m / 60) + ' jam lalu'; return Math.round(m / 1440) + ' hari lalu';
 }
-var UI_VER = '1.7.3';
+var UI_VER = '1.9.0';
 var SHIELD = '<img alt="Next One" src="data:image/png;base64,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">';   // logo bawaan Next One (dipakai bila Profil Perusahaan belum punya logo)
 var B = {}, TOKEN = '', LASTPUSH = null, VIEW = 'lisensi', DF = 'semua', LOGROWS = [], LOGO;
 var ST = { items: [], paket: [], dokumen: [], profil: {}, fitur: [], menu: {}, url: '' };
@@ -2648,7 +2669,7 @@ function pm() { var p = LASTPUSH; if (!p) return ''; if (p.kirim) return ' Sudah
 function waNum(t) { return String(t || '').replace(/[^0-9]/g, '').replace(/^0/, '62'); }
 
 /* ---------- api, toast, tema ---------- */
-function api(name, payload) {
+function api(name, payload, ulang) {
   var url = apiUrl();
   if (!url) return Promise.reject(new Error('URL server belum diisi.'));
   return fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ rpc: name, payload: payload || {}, token: TOKEN }) })
@@ -2656,6 +2677,8 @@ function api(name, payload) {
     .catch(function (e) { throw e.message && /offline|terhubung/.test(e.message) ? e : new Error('Respons server tidak valid. Pastikan deployment Apps Script: Web app, akses “Anyone”, dan URL berakhiran /exec.'); })
     .then(function (r) {
       if (r && r.success) { LASTPUSH = r.push || null; return r.data; }
+      if (r && r.code === 'LOGIN' && !ulang && lsGet('lic_dev')) return relogin().then(function () { return api(name, payload, true); });   // sesi 4 jam habis -> perbarui diam-diam
+      if (r && r.code === 'DEVICE') lsSet('lic_dev', '');
       if (r && r.code === 'LOGIN') endSession();
       throw new Error((r && r.error) || 'Gagal');
     });
@@ -2678,7 +2701,7 @@ function csv(name, head, rows) {
 /* ---------- brand ---------- */
 function applyBrand() {
   var n = B.nama || 'Next One';
-  document.title = n + ' · Next One License Server';
+  document.title = n + ' · License Server';
   var at = document.querySelector('meta[name=apple-mobile-web-app-title]'); if (at) at.content = B.singkatan || n;
   $$('.js-pt').forEach(function (e) { e.textContent = n; });
   $$('.js-logo').forEach(function (e) { e.innerHTML = B.logo ? '<img alt="" src="' + esc(B.logo) + '">' : SHIELD; });
@@ -2705,12 +2728,16 @@ function fetchBrand() {
   }).catch(function () { $('#srv-st').textContent = 'Server tidak terjangkau'; });
 }
 function srvUi() { var has = !!apiUrl(), w = $('#srv-wrap'); w.hidden = has && !w.dataset.open; $('#srv-ch').hidden = !!CFG.API_URL; if (has) $('#srv').value = apiUrl(); }
+function relogin() {
+  return api('relogin', { device: lsGet('lic_dev') }, true).then(function (r) { TOKEN = r.token; lsSet('lic_t', TOKEN); }).catch(function (e) { if (!lsGet('lic_dev')) endSession(); throw e; });
+}
 function doLogin() {
   var err = $('#lg-err'); err.hidden = true;
   if (!CFG.API_URL && !$('#srv-wrap').hidden) { var u = $('#srv').value.trim(); if (!srvOk(u)) { $('#lg-errt').textContent = 'URL server tidak valid. Salin URL Web app berakhiran /exec.'; err.hidden = false; return; } lsSet('lic_api', u); fetchBrand(); }
   if (!apiUrl()) { $('#lg-errt').textContent = 'Isi URL server dulu.'; err.hidden = false; return; }
   run($('#lg-go'), function () {
-    return api('login', { password: $('#pw').value }).then(function (r) { TOKEN = r.token; lsSet('lic_t', TOKEN); return load(); })
+    var ingat = $('#lg-ingat').checked;
+    return api('login', { password: $('#pw').value, ingat: ingat }, true).then(function (r) { TOKEN = r.token; lsSet('lic_t', TOKEN); lsSet('lic_dev', r.device || ''); if (ingat && !r.device) toast('“Ingat sandi” aktif setelah Code.gs terbaru di-deploy.', true); return load(); })
       .catch(function (e) { $('#lg-errt').textContent = e.message; err.hidden = false; });
   });
 }
@@ -2742,6 +2769,7 @@ function draw() {
   show(VIEW); window.scrollTo(0, y);
 }
 function renderBadges() {
+  setTimeout(function () { $('#menu-dot').hidden = $('#b-nc').hidden; }, 0);
   var rem = ST.dokumen.filter(function (d) { return dv(d).k === 'reminder'; }).length, nb = $('#n-bill'); nb.textContent = rem; nb.hidden = !rem;
   var nc = notifItems().length, d = $('#b-nc'); d.textContent = nc; d.hidden = !nc;
 }
@@ -2761,6 +2789,11 @@ function cav(x, cls) { return x.logo ? '<span class="avt img ' + (cls || '') + '
 function appLink(x) { return x.link_app ? '<a class="ib sm" href="' + esc(x.link_app) + '" target="_blank" rel="noopener" title="Buka aplikasi klien" aria-label="Buka aplikasi klien"><span class="mi">open_in_new</span></a>' : ''; }
 function cavApp(x) {   // logo bulat di daftar; bila link aplikasi sudah ada, klik logo membuka aplikasi klien
   return x.link_app ? '<a class="avl" href="' + esc(x.link_app) + '" target="_blank" rel="noopener" title="Buka aplikasi ' + esc(x.klien) + '">' + cav(x, 'sm') + '</a>' : cav(x, 'sm');
+}
+function aksesCell(x) {   // kapan terakhir aplikasi klien memvalidasi lisensinya
+  if (!x.cek_terakhir) return '<span class="akses er"><i></i>Belum pernah</span>';
+  var hari = (Date.now() - Date.parse(String(x.cek_terakhir).replace(' ', 'T') + '+07:00')) / 864e5, c = hari <= 2 ? 'ok' : hari <= 7 ? 'wn' : 'er';
+  return '<span class="akses ' + c + '" title="' + esc(x.cek_terakhir) + ' WIB"><i></i>' + esc(ago(x.cek_terakhir)) + '</span><div class="sub">' + esc(String(x.cek_terakhir).slice(0, 16)) + '</div>';
 }
 function kondChip(x) {
   if (x.kondisi === 'Aktif') return '<span class="bd ok"><i></i>Aktif</span>';
@@ -2804,8 +2837,8 @@ function renderLic() {
     return '<tr data-k="' + esc(x.kode) + '"><td><div class="kl">' + cavApp(x) + '<div><b>' + esc(x.klien) + '</b><div class="sub">' + esc(x.pic || '—') + (x.telepon ? ' · ' + esc(x.telepon) : '') + '</div></div></div></td>' +
       '<td><span class="mono">' + esc(x.kode) + '</span><button class="ib sm" data-a="copy" data-k="' + esc(x.kode) + '" title="Salin kode" aria-label="Salin kode"><span class="mi">content_copy</span></button></td>' +
       '<td><b>' + esc(x.paket) + '</b>' + tipeChip(x) + '<div class="sub">' + x.maks_karyawan + ' karyawan · ' + x.jml_instalasi + '/' + x.maks_instalasi + (x.fitur ? ' · Menu khusus' : '') + '</div></td>' +
-      '<td>' + hargaCell(x) + '</td><td>' + kondChip(x) + '<div class="sub">' + esc(x.berlaku_sampai || 'Selamanya') + '</div></td><td class="act">' + appLink(x) + acts(x) + '</td></tr>';
-  }).join('') : '<tr><td colspan="6" class="empty">Belum ada lisensi yang cocok. Tekan “+ Lisensi” untuk membuat.</td></tr>';
+      '<td>' + hargaCell(x) + '</td><td>' + kondChip(x) + '<div class="sub">' + esc(x.berlaku_sampai || 'Selamanya') + '</div></td><td>' + aksesCell(x) + '</td><td class="act">' + appLink(x) + acts(x) + '</td></tr>';
+  }).join('') : '<tr><td colspan="7" class="empty">Belum ada lisensi yang cocok. Tekan “+ Lisensi” untuk membuat.</td></tr>';
   $('#lic-cards').innerHTML = cut.length ? cut.map(function (x) {
     var deal = x.harga_deal || x.harga_awal, hr, rt = '';
     if (x.tipe === 'Trial') { hr = '<b>Gratis · 14 Hari</b>'; rt = 'Lanjut ' + rps(x.harga_lanjut || x.harga_awal) + '/bln'; }
@@ -2813,7 +2846,7 @@ function renderLic() {
     else { hr = '<b>' + rps(deal) + '</b>' + (x.harga_awal > deal ? ' <s>' + rps(x.harga_awal) + '</s>' : ''); rt = x.tipe === 'Beli License' ? (x.harga_lanjut > 0 ? 'Maint. ' + rps(x.harga_lanjut) + '/thn' : '') : 'Lanjut ' + rps(x.harga_lanjut || deal) + '/bln'; }
     return '<div class="lc" data-k="' + esc(x.kode) + '"><div class="t"><div class="kl">' + cavApp(x) + '<div><b>' + esc(x.klien) + '</b><div class="sub">' + esc(x.paket) + ' · ' + x.maks_karyawan + '</div></div></div>' + kondChip(x) + '</div>' +
       '<div class="k"><span class="mono">' + esc(x.kode) + '</span>' + tipeChip(x) + '</div><div class="pr"><div>' + hr + '</div><div class="sub">' + rt + '</div></div>' +
-      '<div class="bt2"><span>' + esc(x.berlaku_sampai || 'Selamanya') + '</span><span>' + appLink(x) + acts(x) + '</span></div></div>';
+      '<div class="sub" style="margin-top:6px">Akses terakhir: ' + (x.cek_terakhir ? esc(ago(x.cek_terakhir)) + ' · ' + esc(String(x.cek_terakhir).slice(0, 16)) : 'belum pernah') + '</div><div class="bt2"><span>' + esc(x.berlaku_sampai || 'Selamanya') + '</span><span>' + appLink(x) + acts(x) + '</span></div></div>';
   }).join('') : '<div class="empty">Belum ada lisensi yang cocok. Tekan “+ Lisensi” untuk membuat.</div>';
   $('#pg-sum').textContent = rows.length + ' dari ' + ST.items.length;
   $('#pg-prev').disabled = F.pg <= 1; $('#pg-next').disabled = F.pg >= pages;
@@ -2878,7 +2911,7 @@ function renderPaket() {
   $('#pk-grid').innerHTML = ST.paket.length ? ST.paket.map(function (p, i) {
     var ks = p.fitur ? p.fitur.split(',') : ST.fitur.map(function (f) { return f[0]; });
     var ft = ks.length === ST.fitur.length ? 'Seluruh ' + ks.length + ' fitur HRIS' : ks.length <= 3 ? ks.map(function (k) { return names[k] || k; }).join(', ') : ks.length + ' fitur HRIS';
-    return '<div class="card pk"><h3>' + esc(p.nama) + '</h3><div class="sub">Maks. ' + p.maks_karyawan + ' karyawan</div><div class="pr">' + rp(p.harga_bulanan) + ' <small>/bulan</small></div><div>' + esc(ft) + '</div><div class="sub">' + paketUse(p.nama) + ' klien aktif</div><div class="row"><button class="btn" data-a="pk-edit" data-i="' + i + '">Ubah Paket</button><button class="ib danger" data-a="pk-del" data-i="' + i + '" title="Hapus paket" aria-label="Hapus paket"><span class="mi">delete</span></button></div></div>';
+    return '<div class="card pk"><h3>' + esc(p.nama) + '</h3><div class="sub">Maks. ' + p.maks_karyawan + ' karyawan</div><div class="pr">' + rp(p.harga_bulanan) + ' <small>/bulan</small></div><div>' + esc(ft) + '</div><div class="sub">' + paketUse(p.nama) + ' klien aktif</div><div class="row"><button class="ib edit" data-a="pk-edit" data-i="' + i + '" title="Edit paket" aria-label="Edit paket"><span class="mi">edit</span></button><button class="ib danger" data-a="pk-del" data-i="' + i + '" title="Hapus paket" aria-label="Hapus paket"><span class="mi">delete</span></button></div></div>';
   }).join('') : '<div class="card empty">Belum ada paket.</div>';
 }
 function editPaket(i) {
@@ -2936,26 +2969,39 @@ function loadAkt() {
 }
 function exportLog() { var go = function () { csv('log-validasi', ['Waktu', 'Kode', 'Instalasi', 'Versi', 'Hasil'], LOGROWS.map(function (x) { return [x.waktu, x.kode, x.instalasi, x.versi, x.hasil]; })); }; if (LOGROWS.length) go(); else api('log').then(function (r) { LOGROWS = r.items; go(); }).catch(function (e) { toast(e.message, true); }); }
 
+/* ---------- form terkunci setelah disimpan; dibuka lewat ikon edit ---------- */
+function lockCard(card, locked) {
+  card.classList.toggle('locked', locked); card.classList.toggle('editing', !locked);
+  $$('input,select,textarea,button', card).forEach(function (el) { if (!el.hasAttribute('data-free')) el.disabled = locked; });
+}
+function lockBar(locked, attr) {
+  return '<span class="lkbar">' + (locked ? '<span class="bd nu"><span class="mi">lock</span>Tersimpan</span><button type="button" class="ib edit" data-free ' + attr + ' title="Edit" aria-label="Edit"><span class="mi">edit</span></button>' : '<span class="bd wn"><span class="mi">edit</span>Mode edit</span>') + '</span>';
+}
+
 /* ---------- profil perusahaan ---------- */
+var PFE = false;
 function renderProfil() {
-  var p = ST.profil || {}; LOGO = undefined;
+  var p = ST.profil || {}; LOGO = undefined; var saved = !!p.pt_nama, locked = saved && !PFE;
   $('#pf-box').innerHTML =
-    '<div class="g2">' + fl('Nama resmi PT *', inp('f-n', p.pt_nama, 'placeholder="PT Nama Perusahaan Anda"')) + fl('Singkatan (judul PWA)', inp('f-s', p.pt_singkatan, 'maxlength="20"')) + '</div>' +
+    '<div class="lkhead">' + lockBar(locked, 'id="f-edit"') + '</div><div class="g2">' + fl('Nama resmi PT *', inp('f-n', p.pt_nama, 'placeholder="PT Nama Perusahaan Anda"')) + fl('Singkatan (judul PWA)', inp('f-s', p.pt_singkatan, 'maxlength="20"')) + '</div>' +
     '<div class="g2">' + fl('Email support', inp('f-e', p.pt_email_support, 'type="email"')) + fl('WhatsApp support', inp('f-w', p.pt_wa_support, 'type="tel"')) + '</div>' +
     fl('Alamat kantor', '<textarea class="in" id="f-a" rows="2">' + esc(p.pt_alamat) + '</textarea>') +
     '<div class="fl"><span>Logo perusahaan</span><div class="lgo"><div class="logo xl" id="f-lp">' + (p.pt_logo ? '<img alt="" src="' + esc(p.pt_logo) + '">' : SHIELD) + '</div><button class="btn" id="f-up" type="button"><span class="mi">upload</span>Ganti Logo</button><button class="btn" id="f-rm" type="button">Hapus</button><input type="file" id="f-f" accept="image/png,image/jpeg,image/webp" hidden></div><small>PNG/JPG, otomatis dikecilkan agar muat di Sheet.</small></div>' +
     fl('NPWP perusahaan', inp('f-p', p.pt_npwp)) +
     '<label class="sw"><input type="checkbox" id="f-nt"' + (p.notif ? ' checked' : '') + '> Kirim pengingat renewal otomatis ke klien (email H-30, H-7, H-1)</label>' +
-    '<div class="row" style="margin-top:20px"><button class="btn p" id="f-ok"><span class="mi">save</span>Simpan Profil Perusahaan</button></div>';
+    '<div class="row" style="margin-top:20px">' + (locked ? '' : '<button class="btn p" id="f-ok"><span class="mi">save</span>Simpan Profil Perusahaan</button>' + (saved ? '<button class="btn" id="f-cancel">Batal</button>' : '')) + '</div>';
+  lockCard($('#pf-box').parentNode, locked);
+  var fe = $('#f-edit'); if (fe) fe.onclick = function () { PFE = true; renderProfil(); };
+  var fc = $('#f-cancel'); if (fc) fc.onclick = function () { PFE = false; renderProfil(); };
   $('#f-up').onclick = function () { $('#f-f').click(); };
   $('#f-rm').onclick = function () { LOGO = ''; $('#f-lp').innerHTML = SHIELD; };
   $('#f-f').onchange = function (e) { var fl_ = e.target.files[0]; if (fl_) resizeLogo(fl_).then(function (d) { LOGO = d; $('#f-lp').innerHTML = '<img alt="" src="' + d + '">'; }).catch(function (er) { toast(er.message, true); }); };
   $('#f-nt').onchange = function (e) { setNotif(e.target.checked, e.target); };
-  $('#f-ok').onclick = function (e) {
+  if ($('#f-ok')) $('#f-ok').onclick = function (e) {
     run(e.target, function () {
       var o = { pt_nama: $('#f-n').value, pt_singkatan: $('#f-s').value, pt_email_support: $('#f-e').value, pt_wa_support: $('#f-w').value, pt_alamat: $('#f-a').value, pt_npwp: $('#f-p').value };
       if (LOGO !== undefined) o.pt_logo = LOGO;
-      return api('profilSave', o).then(function () { toast('Profil perusahaan disimpan.'); return load(); });
+      return api('profilSave', o).then(function () { PFE = false; toast('Profil perusahaan disimpan.'); return load(); });
     });
   };
 }
@@ -2994,7 +3040,7 @@ function renderMore() {
   $('#m-nt').onchange = function (e) { setNotif(e.target.checked, e.target); };
   $('#m-log').onclick = exportLog; $('#m-out').onclick = logout;
 }
-function logout() { api('logout').catch(function () { }).then(endSession); }
+function logout() { var dev = lsGet('lic_dev'); lsSet('lic_dev', ''); api('logout', { device: dev }, true).catch(function () { }).then(endSession); }
 
 /* ---------- modal & field ---------- */
 function modal(html, cls) {
@@ -3042,8 +3088,8 @@ function createLic() {
 }
 
 /* ---------- detail klien (halaman, bukan pop-up) ---------- */
-var DK = '', PUSHED = false, DTAB = 'ringkas';
-function openDetail(k) { if (!find(k)) return; if (DK !== k) DTAB = 'ringkas'; DK = k; PUSHED = true; try { location.hash = 'klien-' + k; } catch (e) { } show('detail'); }
+var DK = '', PUSHED = false, DTAB = 'ringkas', DED = false;
+function openDetail(k) { if (!find(k)) return; DED = false; if (DK !== k) DTAB = 'ringkas'; DK = k; PUSHED = true; try { location.hash = 'klien-' + k; } catch (e) { } show('detail'); }
 function closeDetail() { if (PUSHED && history.length > 1) { PUSHED = false; history.back(); } else show('lisensi'); }
 function route() {
   var m = /^#klien-(SHR-[A-Z0-9-]+)$/.exec(location.hash);
@@ -3076,15 +3122,16 @@ function renderDetail() {
     '<div class="card sec"><h3>Penawaran &amp; Invoice <span class="row"><button class="btn sm" data-dx="quo">+ Penawaran</button><button class="btn sm" data-dx="inv">+ Invoice</button></span></h3>' +
     (docs.length ? docs.map(function (d) { var v = dv(d); return '<div class="mrow" data-dx="doc" data-n="' + esc(d.no) + '"><div><b class="mono">' + esc(d.no) + '</b><div class="sub">' + d.tipe + ' · ' + esc(d.skema) + '</div></div><div style="text-align:right"><b>' + rp(d.harga_deal) + '</b><div><span class="bd ' + v.c + '">' + esc(v.t) + '</span></div></div></div>'; }).join('') : '<div class="sub">Belum ada dokumen untuk klien ini.</div>') + '</div>' +
     '</div><div class="dpane" data-pane="data"' + (DTAB === 'data' ? '' : ' hidden') + '><div class="card sec"><h3>Logo klien</h3><div class="row">' + cav(x, 'lg') + '<button class="btn" data-dx="logo"><span class="mi">upload</span>Unggah logo</button>' + (x.logo ? '<button class="btn d" data-dx="logo-x">Hapus logo</button>' : '') + '</div></div>' +
-    '<div class="card sec"><h3>Data klien</h3><div class="g2" style="margin-top:-12px">' + fl('Nama PT / CV', inp('e-k', x.klien)) + fl('Nama PIC', inp('e-pic', x.pic)) + fl('Telepon / WhatsApp', inp('e-t', x.telepon, 'type="tel"')) + fl('Email', inp('e-e', x.email, 'type="email"')) + '</div>' +
+    '<div class="card sec"><h3>Data klien ' + lockBar(!DED, 'data-dx="edit"') + '</h3><div class="g2" style="margin-top:-12px">' + fl('Nama PT / CV', inp('e-k', x.klien)) + fl('Nama PIC', inp('e-pic', x.pic)) + fl('Telepon / WhatsApp', inp('e-t', x.telepon, 'type="tel"')) + fl('Email', inp('e-e', x.email, 'type="email"')) + '</div>' +
     fl('Link aplikasi klien (https://script.google.com/…/exec)', inp('e-l', x.link_app)) + '<div class="g3">' + fl('Harga awal (Rp)', inp('e-a', x.harga_awal, 'type="number" min="0"')) + fl('Harga deal (Rp)', inp('e-d', x.harga_deal, 'type="number" min="0"')) + fl(beli ? 'Maintenance (Rp/thn)' : 'Perpanjangan (Rp/bln)', inp('e-n', x.harga_lanjut, 'type="number" min="0"')) + '</div>' + fl('Catatan', inp('e-c', x.catatan)) +
-    '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn p" data-dx="save"><span class="mi">save</span>Simpan perubahan</button></div></div>' +
+    (DED ? '<div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-dx="cancel">Batal</button><button class="btn p" data-dx="save"><span class="mi">save</span>Simpan perubahan</button></div>' : '') + '</div>' +
     '</div><div class="dpane" data-pane="riwayat"' + (DTAB === 'riwayat' ? '' : ' hidden') + '><div class="card sec"><h3>Riwayat aktivitas</h3><div id="dt-akt" class="sub">Memuat…</div></div></div>' +
     '</div><aside class="dcol side"><div class="card sec" style="padding:12px"><h3 style="padding:4px 10px 0;margin-bottom:6px">Tindakan</h3><div class="alist">' +
     (x.tipe === 'Trial' ? row('cv', 'upgrade', 'Konversi trial', 'p') : '') + (dated ? row('ren', 'autorenew', 'Renewal', x.tipe === 'Trial' ? '' : 'p') : '') + row('quo', 'request_quote', 'Buat penawaran') + row('inv', 'receipt_long', 'Buat invoice') + (dated ? row('rem', 'notifications_active', 'Kirim reminder') : '') + row('mail', 'mail', 'Kirim email kode') +
     '<hr>' + row('menu', 'tune', 'Atur menu &amp; fitur') + row('pk', 'inventory_2', 'Ganti paket') + (x.jml_instalasi ? row('unb', 'link_off', 'Lepas instalasi') : '') +
     '<hr>' + (x.status === 'Aktif' ? row('st', 'block', 'Cabut lisensi', 'd') : row('st', 'check_circle', 'Aktifkan kembali')) + row('del', 'delete', 'Hapus lisensi', 'd') +
     '</div></div></aside></div></div>';
+  lockCard($('#dt-box [data-pane=data]'), !DED);
   loadDetailAkt(x.kode);
   $('#kl-file').onchange = function (e) {
     var f = e.target.files[0]; e.target.value = ''; if (!f) return; var kode = x.kode;
@@ -3102,7 +3149,9 @@ function detailAct(a, btn) {
   var k = DK, x = find(k); if (!x) return;
   if (a === 'back') closeDetail();
   else if (a === 'tab') { DTAB = btn.dataset.t; $$('.dtabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === DTAB); }); $$('.dpane').forEach(function (p) { p.hidden = p.dataset.pane !== DTAB; }); }
-  else if (a === 'logo') $('#kl-file').click();
+  else if (a === 'logo') { if (DED) $('#kl-file').click(); else { detailAct('tab', { dataset: { t: 'data' } }); toast('Tekan ikon edit (pensil) untuk mengganti logo.'); } }
+  else if (a === 'edit') { DED = true; renderDetail(); }
+  else if (a === 'cancel') { DED = false; renderDetail(); }
   else if (a === 'logo-x') run(btn, function () { return api('logoKlien', { kode: k, logo: '' }).then(function () { toast('Logo klien dihapus.'); return load(); }); });
   else if (a === 'copy') copy(k);
   else if (a === 'quo') docForm({ tipe: 'Penawaran', kode: k });
@@ -3116,7 +3165,7 @@ function detailAct(a, btn) {
   else if (a === 'mail') { if (!x.email) return toast('Email klien belum diisi. Isi di bagian Data klien.', true); run(btn, function () { return api('email', { kode: k }).then(function () { toast('Kode dikirim ke ' + x.email); }); }); }
   else if (a === 'unb') { if (confirm('Lepas semua instalasi terikat pada ' + x.klien + '? Klien bisa memasang ulang kode ini di instalasi baru.')) run(btn, function () { return api('unbind', { kode: k }).then(function () { toast('Instalasi dilepas.'); return load(); }); }); }
   else if (a === 'st') { var on = x.status !== 'Aktif'; if (confirm((on ? 'Aktifkan kembali ' : 'Cabut ') + 'lisensi ' + x.klien + '?' + (on ? '' : ' Aplikasi klien masuk mode baca saja pada validasi berikutnya.'))) run(btn, function () { return api('setStatus', { kode: k, aktif: on }).then(function () { toast((on ? 'Diaktifkan.' : 'Dicabut.') + pm()); return load(); }); }); }
-  else if (a === 'save') run(btn, function () { return api('note', { kode: k, klien: $('#e-k').value, pic: $('#e-pic').value, telepon: $('#e-t').value, email: $('#e-e').value, link_app: $('#e-l').value, catatan: $('#e-c').value, harga_awal: $('#e-a').value, harga_deal: $('#e-d').value, harga_lanjut: $('#e-n').value }).then(function () { toast('Data klien disimpan.'); return load(); }); });
+  else if (a === 'save') run(btn, function () { return api('note', { kode: k, klien: $('#e-k').value, pic: $('#e-pic').value, telepon: $('#e-t').value, email: $('#e-e').value, link_app: $('#e-l').value, catatan: $('#e-c').value, harga_awal: $('#e-a').value, harga_deal: $('#e-d').value, harga_lanjut: $('#e-n').value }).then(function () { DED = false; toast('Data klien disimpan.'); return load(); }); });
 }
 function remind(k, btn) { var x = find(k); if (!x) return; if (!x.email) return toast('Email klien belum diisi (buka Detail untuk mengisi).', true); if (!x.berlaku_sampai) return toast('Lisensi ini berlaku selamanya.', true); if (confirm('Kirim email reminder ke ' + x.email + '?')) run(btn, function () { return api('reminder', { kode: k }).then(function () { toast('Reminder dikirim ke ' + x.email); }); }); }
 function reactivate(k, btn) { var x = find(k); if (confirm('Aktifkan kembali lisensi ' + x.klien + '?')) run(btn, function () { return api('setStatus', { kode: k, aktif: true }).then(function () { toast('Diaktifkan.' + pm()); return load(); }); }); }
@@ -3129,12 +3178,14 @@ function menuFitur(k) {
     '<label class="sw" style="margin-top:8px"><input type="radio" name="fxm" value="khusus"' + (x.fitur ? ' checked' : '') + '> Khusus klien ini — centang menu yang boleh tampil</label>' +
     '<div id="fx-box" style="' + (x.fitur ? '' : 'opacity:.5;pointer-events:none') + '"><div class="btns"><button class="btn sm" id="fx-all">Semua</button><button class="btn sm" id="fx-pk">Samakan paket</button><button class="btn sm" id="fx-none">Kosongkan</button></div><div class="fx">' +
     ST.fitur.map(function (f) { return '<label class="fxi"><input type="checkbox" data-xf="' + f[0] + '"' + (cur.indexOf(f[0]) >= 0 ? ' checked' : '') + '><span><b>' + esc(f[1]) + '</b><small>' + esc((ST.menu || {})[f[0]] || '') + '</small></span></label>'; }).join('') + '</div></div>' +
+    '<div style="margin-top:14px"><b>Tindakan HR untuk karyawan tidak absen</b><div class="sub">"Alpa" selalu ada. Centang tindakan lain yang boleh dipilih HR.</div><div class="fx">' +
+    ST.opsi.map(function (o) { var on = (x.opsi_efektif || ST.opsi_default).indexOf(o[0]) >= 0; return '<label class="fxi"><input type="checkbox" data-xo="' + o[0] + '"' + (on ? ' checked' : '') + (o[0] === 'alpa' ? ' disabled' : '') + '><span><b>' + esc(o[1]) + '</b></span></label>'; }).join('') + '</div></div>' +
     '<div class="sub" style="margin-top:10px">Menu inti (Dashboard, Data Karyawan, Profil, Pengaturan) selalu tampil. Perubahan masuk ke aplikasi klien saat validasi berikutnya atau lewat sinyal langsung.</div></div>' +
     '<div class="mf"><button class="btn" data-x>Batal</button><button class="btn p" id="fx-ok">Simpan</button></div>', 'w');
   var khusus = function () { return $('input[name=fxm]:checked', m).value === 'khusus'; }, setAll = function (ks) { $$('[data-xf]', m).forEach(function (i) { i.checked = ks.indexOf(i.dataset.xf) >= 0; }); };
   $$('input[name=fxm]', m).forEach(function (r) { r.onchange = function () { $('#fx-box', m).style.cssText = khusus() ? '' : 'opacity:.5;pointer-events:none'; }; });
   $('#fx-all', m).onclick = function () { setAll(all); }; $('#fx-pk', m).onclick = function () { setAll(pkKs); }; $('#fx-none', m).onclick = function () { setAll([]); };
-  $('#fx-ok', m).onclick = function (e) { run(e.target, function () { return api('setFitur', { kode: k, fitur: khusus() ? $$('[data-xf]', m).filter(function (i) { return i.checked; }).map(function (i) { return i.dataset.xf; }) : null }).then(mdone(e.target, m, 'Menu klien disimpan.')); }); };
+  $('#fx-ok', m).onclick = function (e) { run(e.target, function () { var ops = $$('[data-xo]', m).filter(function (i) { return i.checked || i.disabled; }).map(function (i) { return i.dataset.xo; }); return api('setOpsi', { kode: k, opsi: ops }).then(function () { return api('setFitur', { kode: k, fitur: khusus() ? $$('[data-xf]', m).filter(function (i) { return i.checked; }).map(function (i) { return i.dataset.xf; }) : null }); }).then(mdone(e.target, m, 'Menu & tindakan absensi disimpan.')); }); };
 }
 function gantiPaket(k) {
   var x = find(k), m = modal(mhead('Ganti Paket', esc(x.klien) + ' · saat ini ' + esc(x.paket)) + '<div class="mb">' + fl('Paket', sel('g-p', ST.paket.map(function (p) { return [p.nama, p.nama + ' (' + p.maks_karyawan + ' karyawan)']; }), x.paket)) +
@@ -3258,7 +3309,9 @@ function notifModal() {
 }
 
 /* ---------- pengaturan metode pembayaran ---------- */
-var BY = null;
+var BY = null, UNL = {};
+function bySaved() { var p = ST.bayar || {}; return { transfer: !!(p.transfer || []).length, va: !!(p.va || {}).prefix, qris: !!(p.qris || {}).payload, note: !!p.catatan }; }
+function byLocked(k) { return bySaved()[k] && !UNL[k]; }
 function qrStatus(p) {
   p = String(p || '').trim(); if (!p) return '<span class="sub">Belum diisi.</span>';
   var c = QRIS.check(p); return c.ok ? '<span class="bd ok">Valid</span> <span class="sub">' + esc(c.merchant || 'merchant') + (c.kota ? ' · ' + esc(c.kota) : '') + ' · QRIS ' + c.jenis + (c.jenis === 'dinamis' ? ' (nominal bawaan akan diganti per invoice)' : '') + '</span>' : '<span class="bd er">' + esc(c.error) + '</span>';
@@ -3279,17 +3332,18 @@ function drawBayar() {
   var on = function (k) { return BY.en.indexOf(k) >= 0 ? ' checked' : ''; };
   $('#by-box').innerHTML =
     (CFG.API_URL ? '' : '<div class="banner"><span class="mi">warning</span><span>Halaman pembayaran klien belum aktif: isi <b>API_URL</b> di <span class="mono">web/config.js</span> dengan URL /exec lalu push ke GitHub.</span></div>') +
-    '<div class="card bycard"><h3>Transfer Bank <label class="sw2"><input type="checkbox" data-by="transfer"' + on('transfer') + '> Aktif</label></h3><p class="hint">Rekening tujuan transfer manual. Maksimal 5 rekening.</p>' +
+    '<div class="card bycard" data-card="transfer"><h3>Transfer Bank <span class="row">' + lockBar(byLocked('transfer'), 'data-bx="edit" data-k="transfer"') + '<label class="sw2"><input type="checkbox" data-by="transfer"' + on('transfer') + '> Aktif</label></span></h3><p class="hint">Rekening tujuan transfer manual. Maksimal 5 rekening.</p>' +
     BY.transfer.map(function (t, i) { return '<div class="bank-row"><input class="in" data-f="bank" placeholder="Bank (mis. BCA)" value="' + esc(t.bank) + '" maxlength="40"><input class="in" data-f="no" placeholder="Nomor rekening" inputmode="numeric" value="' + esc(t.no) + '" maxlength="30"><input class="in" data-f="an" placeholder="Atas nama" value="' + esc(t.an) + '" maxlength="60"><button class="ib" data-bx="rm" data-i="' + i + '" title="Hapus rekening" aria-label="Hapus rekening"><span class="mi">delete</span></button></div>'; }).join('') +
     (BY.transfer.length < 5 ? '<div style="margin-top:10px"><button class="btn sm" data-bx="add"><span class="mi" style="font-size:16px">add</span>Tambah rekening</button></div>' : '') + '</div>' +
-    '<div class="card bycard" style="margin-top:16px"><h3>Virtual Account <label class="sw2"><input type="checkbox" data-by="va"' + on('va') + '> Aktif</label></h3><p class="hint">Nomor VA dibuat otomatis untuk setiap invoice dari kode awal VA dari bank Anda.</p>' +
+    '<div class="card bycard" data-card="va" style="margin-top:16px"><h3>Virtual Account <span class="row">' + lockBar(byLocked('va'), 'data-bx="edit" data-k="va"') + '<label class="sw2"><input type="checkbox" data-by="va"' + on('va') + '> Aktif</label></span></h3><p class="hint">Nomor VA dibuat otomatis untuk setiap invoice dari kode awal VA dari bank Anda.</p>' +
     '<div class="g3">' + fl('Nama bank / penyedia', inp('by-vn', BY.va.nama, 'placeholder="BCA Virtual Account" maxlength="40"')) + fl('Kode awal VA (3–10 digit)', inp('by-vp', BY.va.prefix, 'inputmode="numeric" maxlength="10" placeholder="88012"')) + fl('Atas nama', inp('by-va', BY.va.an, 'maxlength="60"')) + '</div>' +
     '<div class="info"><span class="mi">info</span><span>Nomor VA = kode awal + 2 digit tahun + 4 digit urut invoice. Contoh: <b class="mono" id="by-vx"></b> untuk INV-2026-0042. Pastikan bank Anda mengizinkan nomor VA bebas setelah kode awal; pembayaran dicocokkan manual lewat tombol “Catat pembayaran”.</span></div></div>' +
-    '<div class="card bycard" style="margin-top:16px"><h3>QRIS <label class="sw2"><input type="checkbox" data-by="qris"' + on('qris') + '> Aktif</label></h3><p class="hint">Tempel isi (payload) QRIS statis toko Anda, atau unggah gambar QRIS agar dibaca otomatis. Tiap invoice mendapat QR dengan nominal terisi.</p>' +
+    '<div class="card bycard" data-card="qris" style="margin-top:16px"><h3>QRIS <span class="row">' + lockBar(byLocked('qris'), 'data-bx="edit" data-k="qris"') + '<label class="sw2"><input type="checkbox" data-by="qris"' + on('qris') + '> Aktif</label></span></h3><p class="hint">Tempel isi (payload) QRIS statis toko Anda, atau unggah gambar QRIS agar dibaca otomatis. Tiap invoice mendapat QR dengan nominal terisi.</p>' +
     fl('Payload QRIS', '<textarea class="in" id="by-q" rows="4" spellcheck="false" placeholder="000201010211…" style="font-family:\'Red Hat Mono\',monospace;font-size:12px">' + esc(BY.qris) + '</textarea>') +
-    '<div class="row" style="margin-top:8px"><button class="btn sm" data-bx="up"><span class="mi" style="font-size:16px">upload</span>Unggah gambar QRIS</button><button class="btn sm" data-bx="test"><span class="mi" style="font-size:16px">qr_code_2</span>Lihat contoh QR Rp10.000</button><input type="file" id="by-f" accept="image/*" hidden></div><div id="by-qs" style="margin-top:8px">' + qrStatus(BY.qris) + '</div></div>' +
-    '<div class="card bycard" style="margin-top:16px"><h3>Catatan pembayaran</h3><p class="hint">Tampil di halaman pembayaran klien (mis. jam konfirmasi, kebijakan).</p><textarea class="in" id="by-c" rows="2" maxlength="300">' + esc(BY.catatan) + '</textarea></div>' +
-    '<div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn p" data-bx="save"><span class="mi">save</span>Simpan metode pembayaran</button></div>';
+    '<div class="row" style="margin-top:8px"><button class="btn sm" data-bx="up"><span class="mi" style="font-size:16px">upload</span>Unggah gambar QRIS</button><button class="btn sm" data-bx="test" data-free><span class="mi" style="font-size:16px">qr_code_2</span>Lihat contoh QR Rp10.000</button><input type="file" id="by-f" accept="image/*" hidden></div><div id="by-qs" style="margin-top:8px">' + qrStatus(BY.qris) + '</div></div>' +
+    '<div class="card bycard" data-card="note" style="margin-top:16px"><h3>Catatan pembayaran ' + lockBar(byLocked('note'), 'data-bx="edit" data-k="note"') + '</h3><p class="hint">Tampil di halaman pembayaran klien (mis. jam konfirmasi, kebijakan).</p><textarea class="in" id="by-c" rows="2" maxlength="300">' + esc(BY.catatan) + '</textarea></div>' +
+    (['transfer', 'va', 'qris', 'note'].some(function (k) { return !byLocked(k); }) ? '<div class="row" style="margin-top:16px;justify-content:flex-end">' + (Object.keys(UNL).length ? '<button class="btn" data-bx="cancel">Batal</button>' : '') + '<button class="btn p" data-bx="save"><span class="mi">save</span>Simpan metode pembayaran</button></div>' : '');
+  $$('#by-box [data-card]').forEach(function (cd) { lockCard(cd, byLocked(cd.dataset.card)); });
   var upd = function () { var x = $('#by-vx'); if (x) x.textContent = ($('#by-vp').value.trim() || '88012') + '26' + '0042'; }; $('#by-vp').oninput = upd; upd();
   $('#by-q').oninput = function () { $('#by-qs').innerHTML = qrStatus(this.value); };
   $('#by-f').onchange = function (e) { var f = e.target.files[0]; if (f) decodeQr(f); e.target.value = ''; };
@@ -3313,14 +3367,16 @@ function decodeQr(file) {
 }
 function bayarAct(a, btn) {
   collectBy();
-  if (a === 'add') { BY.transfer.push({ bank: '', no: '', an: '' }); drawBayar(); }
+  if (a === 'edit') { UNL[btn.dataset.k] = true; drawBayar(); }
+  else if (a === 'cancel') { UNL = {}; renderBayar(); }
+  else if (a === 'add') { BY.transfer.push({ bank: '', no: '', an: '' }); drawBayar(); }
   else if (a === 'rm') { BY.transfer.splice(Number(btn.dataset.i), 1); if (!BY.transfer.length) BY.transfer.push({ bank: '', no: '', an: '' }); drawBayar(); }
   else if (a === 'up') $('#by-f').click();
   else if (a === 'test') {
     var c = QRIS.check(BY.qris); if (!c.ok) return toast(c.error, true);
     var m = modal(mhead('Contoh QR Rp10.000', 'Hanya contoh, jangan dibayar.') + '<div class="mb"><div class="qrbox">' + QRIS.svg(QRIS.dynamic(BY.qris, 10000)) + '</div><div class="sub" style="text-align:center;margin-top:8px">' + esc(c.merchant) + (c.kota ? ' · ' + esc(c.kota) : '') + '</div></div><div class="mf"><button class="btn" data-x>Tutup</button></div>');
   }
-  else if (a === 'save') run(btn, function () { return api('bayarSave', { metode: BY.en, transfer: BY.transfer, va: BY.va, qris: BY.qris, catatan: BY.catatan }).then(function () { toast('Metode pembayaran disimpan.'); return load(); }); });
+  else if (a === 'save') run(btn, function () { return api('bayarSave', { metode: BY.en, transfer: BY.transfer, va: BY.va, qris: BY.qris, catatan: BY.catatan }).then(function () { UNL = {}; toast('Metode pembayaran disimpan.'); return load(); }); });
 }
 
 /* ---------- hapus ---------- */
@@ -3343,7 +3399,7 @@ function deletePaket(i, btn) {
 }
 
 /* ---------- template email ---------- */
-var TP = null, TD = {}, TTD = '', TK = 'kode', LF = null;
+var EME = false, TP = null, TD = {}, TTD = '', TK = 'kode', LF = null;
 function renderEmail() {
   if (TP) return drawEmail();
   $('#em-box').innerHTML = '<div class="empty">Memuat template…</div>';
@@ -3354,13 +3410,17 @@ function renderEmail() {
 }
 function drawEmail() {
   var t = TP.templates[TK], d = TD[TK];
-  $('#em-box').innerHTML = '<div class="seg" id="em-seg">' + TP.order.map(function (k) { return '<button data-tk="' + k + '" class="' + (k === TK ? 'on' : '') + '">' + esc(TP.templates[k].label) + '</button>'; }).join('') + '</div>' +
+  var lk = !EME;
+  $('#em-box').innerHTML = '<div class="lkhead">' + lockBar(lk, 'id="em-edit"') + '</div><div class="seg" id="em-seg">' + TP.order.map(function (k) { return '<button data-free data-tk="' + k + '" class="' + (k === TK ? 'on' : '') + '">' + esc(TP.templates[k].label) + '</button>'; }).join('') + '</div>' +
     '<div class="em-info">' + esc(t.info) + '</div>' + fl('Subjek', inp('em-s', d.s, 'maxlength="150"')) +
     fl('Isi email', '<textarea class="in" id="em-i" rows="12" maxlength="3000">' + esc(d.i) + '</textarea>') +
     '<div class="sub" style="margin-top:8px">Klik variabel untuk menyisipkannya di posisi kursor:</div><div class="vchips" id="em-v">' +
     t.vars.map(function (v) { return '<button type="button" class="vc" data-vv="' + v[0] + '" title="' + esc(v[1]) + '">{' + v[0] + '}</button>'; }).join('') + '</div>' +
     '<div class="fl"><span>Tanda tangan (variabel {ttd}, dipakai semua template) <button type="button" class="btn sm" id="em-rt" style="margin-left:8px">Bawaan</button></span><textarea class="in" id="em-t" rows="4" maxlength="600">' + esc(TTD) + '</textarea></div>' +
-    '<div class="row" style="margin-top:20px;justify-content:space-between"><button class="btn" id="em-rs"><span class="mi">restart_alt</span>Kembalikan ke bawaan</button><div class="row"><button class="btn" id="em-pv"><span class="mi">visibility</span>Pratinjau</button><button class="btn" id="em-ts"><span class="mi">send</span>Kirim email uji</button><button class="btn p" id="em-ok"><span class="mi">save</span>Simpan</button></div></div>';
+    '<div class="row" style="margin-top:20px;justify-content:space-between"><button class="btn" id="em-rs"' + (lk ? ' hidden' : '') + '><span class="mi">restart_alt</span>Kembalikan ke bawaan</button><div class="row"><button class="btn" id="em-pv" data-free><span class="mi">visibility</span>Pratinjau</button><button class="btn" id="em-ts" data-free><span class="mi">send</span>Kirim email uji</button><button class="btn" id="em-cancel"' + (lk ? ' hidden' : '') + '>Batal</button><button class="btn p" id="em-ok"' + (lk ? ' hidden' : '') + '><span class="mi">save</span>Simpan</button></div></div>';
+  lockCard($('#em-box').parentNode, lk);
+  if ($('#em-edit')) $('#em-edit').onclick = function () { EME = true; drawEmail(); };
+  $('#em-cancel').onclick = function () { EME = false; TP = null; renderEmail(); };
   var s = $('#em-s'), i = $('#em-i'), tt = $('#em-t');
   s.oninput = function () { TD[TK].s = s.value; }; i.oninput = function () { TD[TK].i = i.value; }; tt.oninput = function () { TTD = tt.value; };
   s.onfocus = function () { LF = s; }; i.onfocus = function () { LF = i; }; tt.onfocus = function () { LF = tt; }; LF = i;
@@ -3382,7 +3442,7 @@ function drawEmail() {
   $('#em-ok').onclick = function (e) {
     run(e.target, function () {
       var items = {}; TP.order.forEach(function (k) { var x = TP.templates[k]; items[k] = { subjek: TD[k].s === x.d_subjek ? '' : TD[k].s, isi: TD[k].i === x.d_isi ? '' : TD[k].i }; });
-      return api('tplSave', { items: items, ttd: TTD === TP.d_ttd ? '' : TTD }).then(function () { toast('Template email disimpan.'); TP = null; return renderEmail(); });
+      return api('tplSave', { items: items, ttd: TTD === TP.d_ttd ? '' : TTD }).then(function () { toast('Template email disimpan.'); EME = false; TP = null; return renderEmail(); });
     });
   };
 }
@@ -3395,6 +3455,10 @@ function init() {
   $('#pw-eye').onclick = function () { var p = $('#pw'), s = p.type === 'password'; p.type = s ? 'text' : 'password'; this.firstChild.textContent = s ? 'visibility_off' : 'visibility'; };
   $$('.js-theme').forEach(function (b) { b.onclick = function () { setTheme(!document.documentElement.classList.contains('dark')); }; });
   $('#b-copy').onclick = function () { copy(ST.url); var i = $('#b-copyi'); i.textContent = 'check'; setTimeout(function () { i.textContent = 'link'; }, 1500); };
+  var hm = $('#hmenu'), tutup = function () { hm.hidden = true; $('#b-menu').setAttribute('aria-expanded', 'false'); };
+  $('#b-menu').onclick = function (e) { e.stopPropagation(); hm.hidden = !hm.hidden; this.setAttribute('aria-expanded', String(!hm.hidden)); };
+  document.addEventListener('click', function (e) { if (!hm.hidden && (!e.target.closest('#hmenu') || e.target.closest('#hmenu button'))) tutup(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutup(); });
   $('#b-new').onclick = createLic; $('#b-notif').onclick = notifModal; $('#b-prof').onclick = function () { show('profil'); }; $('#b-out').onclick = logout;
   $$('.tab').forEach(function (t) { t.onclick = function () { show(t.dataset.v); }; });
   $$('.bnav button').forEach(function (t) { t.onclick = function () { show(t.dataset.v); }; });
@@ -3435,7 +3499,10 @@ function init() {
   var off = function () { $('#ofl').hidden = navigator.onLine !== false; }; window.addEventListener('online', off); window.addEventListener('offline', off); off();
   if ('serviceWorker' in navigator && /^https:|localhost/.test(location.protocol + location.hostname)) navigator.serviceWorker.register('sw.js').catch(function () { });
   fetchBrand();
-  if (TOKEN && apiUrl()) load().catch(function (e) { if (navigator.onLine === false) { toast(e.message, true); } else endSession(); }); else showLogin();
+  var gagal = function (e) { if (navigator.onLine === false) toast(e.message, true); else endSession(); };
+  if (TOKEN && apiUrl()) load().catch(gagal);
+  else if (lsGet('lic_dev') && apiUrl()) { $('#lg-ingat').checked = true; showLogin(); relogin().then(load).catch(function () { }); }
+  else showLogin();
 }
 init();
 })();

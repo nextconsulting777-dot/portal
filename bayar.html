@@ -120,10 +120,37 @@ tbody tr[data-k],tbody tr[data-n]{cursor:pointer}.lc[data-k],.lc[data-n]{cursor:
 /* logo klien & halaman klien */
 .kl{display:flex;align-items:center;gap:10px;min-width:0}.avt.sm{width:36px;height:36px;border-radius:10px;font-size:15px}.avt.lg{width:64px;height:64px;border-radius:16px;font-size:26px}
 .avt.img{background:#fff;border:1px solid var(--olv);overflow:hidden}.avt img{width:100%;height:100%;object-fit:contain;padding:3px;box-sizing:border-box}
-.avbtn{position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none}.avbtn .cam{position:absolute;right:-6px;bottom:-6px;font-size:14px;width:24px;height:24px;line-height:24px!important;text-align:center;border-radius:50%;background:var(--pc);color:var(--onpc)}
+.avbtn{position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none;border-radius:50%}
+.avbtn .cam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(27,27,34,.55);color:#fff;opacity:0;transition:opacity .15s}.avbtn:hover .cam,.avbtn:focus-visible .cam{opacity:1}
+a.btn{text-decoration:none}
+.kodep{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--olv);background:var(--s1);color:var(--on);border-radius:99px;padding:3px 10px;cursor:pointer;transition:border-color .12s}.kodep:hover{border-color:var(--pri);color:var(--pri)}.kodep .mi{font-size:15px;color:var(--ov)}.kodep:hover .mi{color:var(--pri)}.kodep .cp{margin-left:2px}
+.dh-meta{gap:8px;margin-top:8px}.dh-meta .bd,.dh-meta .tp{padding:4px 12px;border-radius:99px;font-size:12px;line-height:18px}
 .brand>button{border:0;background:none;padding:0;cursor:pointer}
 .dh-hero{border-top:4px solid var(--pc)}.dtabs{align-self:flex-start;max-width:100%}.dtabs button{padding:8px 16px;font-size:13px}.dpane{display:flex;flex-direction:column;gap:16px}
 @media(max-width:768px){.dtabs{align-self:stretch;display:flex}.dtabs button{flex:1;padding:8px 4px}.avt.lg{width:52px;height:52px;font-size:21px}}
+
+/* logo klien bulat */
+.avt,.avt.sm,.avt.lg{border-radius:50%}.avt.img img{padding:12%}.avt.sm{width:40px;height:40px}
+.avl{position:relative;display:inline-flex;flex:none;text-decoration:none;border-radius:50%}.avl:hover .avt{box-shadow:0 0 0 2px var(--pri)}
+
+/* tombol ikon di kepala halaman klien */
+.ib.hib{width:42px;height:42px;border-radius:12px;text-decoration:none}.ib.hib .mi{font-size:21px}.ib.hib.p{background:var(--pc);border-color:var(--pc);color:var(--onpc)}.ib.hib.p:hover{background:var(--pri);color:#fff}.dark .ib.hib.p:hover{background:var(--pc);color:var(--onpc);opacity:.9}
+
+/* login: ingat sandi */
+.ingat{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:13px;cursor:pointer;flex-wrap:wrap}.ingat input{width:18px;height:18px;accent-color:var(--pc)}
+/* menu dropdown header */
+.hact{position:relative}.hmenu{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--sl);border:1px solid var(--olv);border-radius:12px;box-shadow:var(--sh);padding:6px;z-index:50;display:flex;flex-direction:column}
+.hmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--on);padding:10px 12px;border-radius:8px;font:500 14px/20px 'Instrument Sans',sans-serif;cursor:pointer;text-align:left}.hmenu button:hover{background:var(--s1)}.hmenu .mi{color:var(--ov)}.hmenu .cnt{margin-left:auto}.hmenu .danger,.hmenu .danger .mi{color:var(--er)}.hmenu hr{border:0;height:1px;background:var(--s3);width:100%;margin:4px 0}
+#menu-dot{min-width:10px;height:10px;padding:0;top:-3px;right:-3px}
+/* terakhir akses */
+.akses{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}.akses i{width:8px;height:8px;border-radius:50%;background:currentColor}.akses.ok{color:var(--ok)}.akses.wn{color:var(--wn)}.akses.er{color:var(--er)}
+/* terkunci (abu, garis putus) vs mode edit (garis kuning) */
+.lkhead{display:flex;justify-content:flex-end;margin-bottom:10px}.lkbar{display:inline-flex;align-items:center;gap:8px}.lkbar .bd .mi{font-size:14px}
+.ib.edit{border-color:var(--pc);background:var(--pc);color:var(--onpc)}.ib.edit:hover{background:var(--pri);color:#fff}.dark .ib.edit:hover{background:var(--pc);color:var(--onpc);opacity:.9}
+.locked .in{background:var(--s3);color:var(--ov);border-style:dashed;cursor:not-allowed;-webkit-text-fill-color:var(--ov);opacity:1}
+.locked input[type=checkbox],.locked input[type=radio]{cursor:not-allowed;filter:grayscale(1);opacity:.6}.locked .sw2,.locked .sw,.locked .chk{cursor:not-allowed;color:var(--ov)}
+.locked button:disabled{opacity:.45;cursor:not-allowed}
+.card.editing,.dpane.editing>.card{border-color:var(--wn)}.editing .in:not(:disabled){background:var(--sl);border-color:var(--wn)}.editing .in:focus{outline-color:var(--wn)}
 
 </style>
 <style>
